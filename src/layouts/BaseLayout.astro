@@ -11,6 +11,7 @@ import { SITE, useTranslations } from '@/i18n/ui';
 import { resolveAlternateUrl } from '@/i18n/utils';
 import Header from '@/components/astro/Header.astro';
 import Footer from '@/components/astro/Footer.astro';
+import CommandPalette from '@/components/islands/CommandPalette';
 
 interface Props {
   title: string;
@@ -128,6 +129,26 @@ const zhHref = new URL(
     </main>
 
     <Footer locale={locale} />
+    <CommandPalette
+      client:idle
+      locale={locale}
+      alternateHref={resolvedAlt.href}
+      email={SITE.email}
+      labels={{
+        placeholder: t('cmd.placeholder'),
+        empty: t('cmd.empty'),
+        loading: t('cmd.loading'),
+        error: t('cmd.error'),
+        retry: t('cmd.retry'),
+        projectsGroup: t('cmd.group.projects'),
+        postsGroup: t('cmd.group.posts'),
+        actionsGroup: t('cmd.group.actions'),
+        actionTheme: t('cmd.action.theme'),
+        actionLang: t('cmd.action.lang'),
+        actionCopyEmail: t('cmd.action.copyEmail'),
+        actionCopied: t('cmd.action.copied'),
+      }}
+    />
     <slot name="overlays" />
   </body>
 </html>

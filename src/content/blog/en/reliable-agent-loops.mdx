@@ -8,6 +8,10 @@ tags: ["AI Agent", "Architecture", "TypeScript"]
 draft: false
 ---
 
+import Callout from '@/components/astro/Callout.astro';
+import AgentFlow from '@/components/mdx/AgentFlow';
+import CodeTabs from '@/components/mdx/CodeTabs';
+
 ## Why Naive Agent Loops Break
 
 A `while (!done)` loop around an LLM tool call looks deceptively simple in a demo. In production, the same loop quickly runs into four failure modes:
@@ -17,22 +21,107 @@ A `while (!done)` loop around an LLM tool call looks deceptively simple in a dem
 - **Non-idempotent side effects**: Retrying a step after a transient network timeout accidentally sends duplicate emails, webhooks, or database writes.
 - **Zero reproducibility**: Without structured step traces, debugging why an agent went off-track yesterday becomes guesswork.
 
+<Callout type="warning" title="Production Invariant">
+Never delegate loop termination, retry ceilings, or side-effect idempotency to prompt instructions alone. Enforce every safety boundary in deterministic runtime code.
+</Callout>
+
 ## Treat Every Turn as a Typed State Transition
 
-Instead of hiding control flow in natural-language system prompts, model the loop as a small finite state machine with explicit budgets and typed transitions.
+Instead of hiding control flow in natural-language system prompts, model the loop as a small finite state machine with explicit budgets and typed transitions. Inspect a bounded four-phase execution trace below:
 
-```ts
-export type StepDecision =
-  | { kind: 'tool_call'; name: string; args: unknown; idempotencyKey: string }
-  | { kind: 'handoff'; reason: string }
-  | { kind: 'complete'; output: string };
-
-export interface RunBudget {
-  maxSteps: number;
-  maxWallClockMs: number;
-  maxToolRetriesPerStep: number;
-}
-```
+<AgentFlow
+  client:visible
+  title="Bounded Agent Step Trace"
+  steps={[
+    {
+      id: 'plan',
+      phase: '01 · Planner',
+      label: 'Select next action',
+      latencyMs: 310,
+      input: JSON.stringify(
+        {
+          goal: 'Verify invoice #4821 status and notify billing',
+          budgetRemaining: { steps: 6, wallClockMs: 14200 },
+        },
+        null,
+        2,
+      ),
+      output: JSON.stringify(
+        {
+          kind: 'tool_call',
+          name: 'billing.getInvoice',
+          args: { invoiceId: 'INV-4821' },
+          idempotencyKey: 'run_9f2a:step_1',
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      id: 'tool',
+      phase: '02 · Tool Call',
+      label: 'Validate & execute',
+      latencyMs: 145,
+      input: JSON.stringify(
+        {
+          tool: 'billing.getInvoice',
+          timeoutMs: 3000,
+          schemaValid: true,
+          args: { invoiceId: 'INV-4821' },
+        },
+        null,
+        2,
+      ),
+      output: JSON.stringify(
+        {
+          ok: true,
+          data: { id: 'INV-4821', status: 'paid', paidAt: '2026-11-19T08:14:00Z' },
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      id: 'observe',
+      phase: '03 · Observation',
+      label: 'Update state envelope',
+      latencyMs: 18,
+      input: JSON.stringify(
+        {
+          toolResult: { ok: true, status: 'paid' },
+          policyCheck: 'notification_not_needed_when_paid',
+        },
+        null,
+        2,
+      ),
+      output: JSON.stringify(
+        {
+          nextState: 'complete',
+          stepsUsed: 1,
+          emittedEvent: 'step.committed',
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      id: 'output',
+      phase: '04 · Output',
+      label: 'Emit final response',
+      latencyMs: 190,
+      input: JSON.stringify(
+        {
+          state: 'complete',
+          evidence: ['INV-4821 settled 2026-11-19T08:14:00Z'],
+        },
+        null,
+        2,
+      ),
+      output:
+        'Invoice #4821 is already marked paid as of Nov 19, 2026 (08:14 UTC). No billing follow-up was triggered.',
+    },
+  ]}
+/>
 
 ### Bounded Tool Execution
 
@@ -42,23 +131,89 @@ Every tool invocation should pass through a single executor wrapper that enforce
 2. **Hard timeouts** via `AbortSignal.timeout` so a stalled upstream API cannot freeze the whole run.
 3. **Structured error envelopes** (`retryable: boolean`, `code`, `hint`) instead of raw exception strings.
 
-```ts
+<CodeTabs
+  client:visible
+  tabs={[
+    {
+      label: 'TypeScript',
+      language: 'ts',
+      code: `export type StepDecision =
+  | { kind: 'tool_call'; name: string; args: unknown; idempotencyKey: string }
+  | { kind: 'handoff'; reason: string }
+  | { kind: 'complete'; output: string };
+
 export interface ToolResult<T> {
   ok: boolean;
   data?: T;
-  error?: {
-    code: string;
-    message: string;
-    retryable: boolean;
-  };
+  error?: { code: string; message: string; retryable: boolean };
 }
-```
+
+export async function runWithBudget<T>(
+  exec: (signal: AbortSignal) => Promise<T>,
+  timeoutMs = 3000,
+): Promise<ToolResult<T>> {
+  try {
+    const data = await exec(AbortSignal.timeout(timeoutMs));
+    return { ok: true, data };
+  } catch (err) {
+    const isTimeout = err instanceof DOMException && err.name === 'TimeoutError';
+    return {
+      ok: false,
+      error: {
+        code: isTimeout ? 'TOOL_TIMEOUT' : 'TOOL_FAILED',
+        message: isTimeout ? 'Upstream timed out' : 'Unexpected tool error',
+        retryable: isTimeout,
+      },
+    };
+  }
+}`,
+    },
+    {
+      label: 'Python',
+      language: 'py',
+      code: `import asyncio
+from dataclasses import dataclass
+from typing import Awaitable, Callable, Generic, TypeVar
+
+T = TypeVar("T")
+
+@dataclass(frozen=True)
+class ToolError:
+    code: str
+    message: str
+    retryable: bool
+
+@dataclass(frozen=True)
+class ToolResult(Generic[T]):
+    ok: bool
+    data: T | None = None
+    error: ToolError | None = None
+
+async def run_with_budget(
+    exec_fn: Callable[[], Awaitable[T]],
+    timeout_s: float = 3.0,
+) -> ToolResult[T]:
+    try:
+        data = await asyncio.wait_for(exec_fn(), timeout=timeout_s)
+        return ToolResult(ok=True, data=data)
+    except TimeoutError:
+        return ToolResult(
+            ok=False,
+            error=ToolError("TOOL_TIMEOUT", "Upstream timed out", retryable=True),
+        )`,
+    },
+  ]}
+/>
 
 ## Separating Observation From Control Flow
 
 One of the highest-leverage improvements in agent engineering is keeping the model focused on **deciding the next action**, while deterministic TypeScript code enforces permissions, rate limits, budget caps, and stop conditions.
 
 When a step hits `maxSteps` or encounters a non-retryable failure, the runtime transitions directly into a graceful `handoff` state with a structured summary of completed work — never an abrupt timeout error.
+
+<Callout type="tip" title="Replayable Traces">
+Record each step's canonical input, tool envelope, and decision as an append-only JSONL stream so production regressions can be replayed deterministically in CI.
+</Callout>
 
 ## Key Takeaways
 

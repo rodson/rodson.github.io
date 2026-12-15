@@ -8,6 +8,10 @@ tags: ["AI Agent", "Architecture", "TypeScript"]
 draft: false
 ---
 
+import Callout from '@/components/astro/Callout.astro';
+import AgentFlow from '@/components/mdx/AgentFlow';
+import CodeTabs from '@/components/mdx/CodeTabs';
+
 ## 为什么朴素 Agent 循环在生产环境容易失控
 
 围绕大模型工具调用写一个 `while (!done)` 循环在 Demo 里看似足够简单，但一旦进入真实生产负载，往往会迅速暴露四类典型故障：
@@ -17,22 +21,107 @@ draft: false
 - **非幂等副作用**：网络超时后的重试可能重复发送邮件、重复触发 Webhook 或写入脏数据。
 - **缺乏可复现性**：如果没有结构化的单步 Trace，想排查昨天某次 Agent 为什么跑偏几乎只能靠猜。
 
+<Callout type="warning" title="生产环境不变量">
+切勿将循环终止条件、重试上限或副作用幂等性仅仅写在 System Prompt 里；所有安全边界都应由确定性的运行时代码强制兜底。
+</Callout>
+
 ## 将每一轮决策建模为强类型状态迁移
 
-与其把控制流藏在自然语言 System Prompt 里，不如用有限状态机配合显式预算和强类型迁移来约束循环。
+与其把控制流藏在自然语言 System Prompt 里，不如用有限状态机配合显式预算和强类型迁移来约束循环。点击下方节点可查看一次有界四阶段执行轨迹：
 
-```ts
-export type StepDecision =
-  | { kind: 'tool_call'; name: string; args: unknown; idempotencyKey: string }
-  | { kind: 'handoff'; reason: string }
-  | { kind: 'complete'; output: string };
-
-export interface RunBudget {
-  maxSteps: number;
-  maxWallClockMs: number;
-  maxToolRetriesPerStep: number;
-}
-```
+<AgentFlow
+  client:visible
+  title="有界 Agent 执行轨迹"
+  steps={[
+    {
+      id: 'plan',
+      phase: '01 · 规划',
+      label: '选择下一步动作',
+      latencyMs: 310,
+      input: JSON.stringify(
+        {
+          goal: '核验账单 #4821 支付状态并决定是否通知财务',
+          budgetRemaining: { steps: 6, wallClockMs: 14200 },
+        },
+        null,
+        2,
+      ),
+      output: JSON.stringify(
+        {
+          kind: 'tool_call',
+          name: 'billing.getInvoice',
+          args: { invoiceId: 'INV-4821' },
+          idempotencyKey: 'run_9f2a:step_1',
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      id: 'tool',
+      phase: '02 · 工具调用',
+      label: '校验并执行',
+      latencyMs: 145,
+      input: JSON.stringify(
+        {
+          tool: 'billing.getInvoice',
+          timeoutMs: 3000,
+          schemaValid: true,
+          args: { invoiceId: 'INV-4821' },
+        },
+        null,
+        2,
+      ),
+      output: JSON.stringify(
+        {
+          ok: true,
+          data: { id: 'INV-4821', status: 'paid', paidAt: '2026-11-19T08:14:00Z' },
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      id: 'observe',
+      phase: '03 · 观测归约',
+      label: '更新状态信封',
+      latencyMs: 18,
+      input: JSON.stringify(
+        {
+          toolResult: { ok: true, status: 'paid' },
+          policyCheck: '已支付账单无需触发人工催款通知',
+        },
+        null,
+        2,
+      ),
+      output: JSON.stringify(
+        {
+          nextState: 'complete',
+          stepsUsed: 1,
+          emittedEvent: 'step.committed',
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      id: 'output',
+      phase: '04 · 输出',
+      label: '返回最终结论',
+      latencyMs: 190,
+      input: JSON.stringify(
+        {
+          state: 'complete',
+          evidence: ['INV-4821 已于 2026-11-19T08:14:00Z 完成结算'],
+        },
+        null,
+        2,
+      ),
+      output:
+        '账单 #4821 已于 2026 年 11 月 19 日 08:14 UTC 完成支付，本次未触发财务跟进通知。',
+    },
+  ]}
+/>
 
 ### 有界工具执行层
 
@@ -42,23 +131,89 @@ export interface RunBudget {
 2. **硬超时保护**：通过 `AbortSignal.timeout` 防止慢上游接口拖死整个 Agent 运行周期。
 3. **结构化错误信封**：返回包含 `retryable`、`code` 和 `hint` 的结构化对象，而非原始异常堆栈。
 
-```ts
+<CodeTabs
+  client:visible
+  tabs={[
+    {
+      label: 'TypeScript',
+      language: 'ts',
+      code: `export type StepDecision =
+  | { kind: 'tool_call'; name: string; args: unknown; idempotencyKey: string }
+  | { kind: 'handoff'; reason: string }
+  | { kind: 'complete'; output: string };
+
 export interface ToolResult<T> {
   ok: boolean;
   data?: T;
-  error?: {
-    code: string;
-    message: string;
-    retryable: boolean;
-  };
+  error?: { code: string; message: string; retryable: boolean };
 }
-```
+
+export async function runWithBudget<T>(
+  exec: (signal: AbortSignal) => Promise<T>,
+  timeoutMs = 3000,
+): Promise<ToolResult<T>> {
+  try {
+    const data = await exec(AbortSignal.timeout(timeoutMs));
+    return { ok: true, data };
+  } catch (err) {
+    const isTimeout = err instanceof DOMException && err.name === 'TimeoutError';
+    return {
+      ok: false,
+      error: {
+        code: isTimeout ? 'TOOL_TIMEOUT' : 'TOOL_FAILED',
+        message: isTimeout ? '上游接口超时' : '工具执行异常',
+        retryable: isTimeout,
+      },
+    };
+  }
+}`,
+    },
+    {
+      label: 'Python',
+      language: 'py',
+      code: `import asyncio
+from dataclasses import dataclass
+from typing import Awaitable, Callable, Generic, TypeVar
+
+T = TypeVar("T")
+
+@dataclass(frozen=True)
+class ToolError:
+    code: str
+    message: str
+    retryable: bool
+
+@dataclass(frozen=True)
+class ToolResult(Generic[T]):
+    ok: bool
+    data: T | None = None
+    error: ToolError | None = None
+
+async def run_with_budget(
+    exec_fn: Callable[[], Awaitable[T]],
+    timeout_s: float = 3.0,
+) -> ToolResult[T]:
+    try:
+        data = await asyncio.wait_for(exec_fn(), timeout=timeout_s)
+        return ToolResult(ok=True, data=data)
+    except TimeoutError:
+        return ToolResult(
+            ok=False,
+            error=ToolError("TOOL_TIMEOUT", "上游接口超时", retryable=True),
+        )`,
+    },
+  ]}
+/>
 
 ## 让观测决策与控制流职责分离
 
 在 Agent 工程中，性价比最高的原则之一是：让模型专注于**决定下一步做什么**，而把权限校验、限流、预算上限和终止条件全部交给确定性的 TypeScript 代码来执行。
 
 当运行触达 `maxSteps` 或遇到不可重试错误时，运行时会直接切换到优雅的 `handoff` 状态，向用户输出已完成步骤的结构化摘要，而不是抛出一个生硬的超时报错。
+
+<Callout type="tip" title="可回放轨迹">
+将每一步的规范化输入、工具返回信封与模型决策以追加写 JSONL 的形式持久化，就能在 CI 中确定性回放线上异常。
+</Callout>
 
 ## 核心小结
 
