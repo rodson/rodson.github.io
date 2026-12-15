@@ -102,9 +102,19 @@ const stackGroups = [
 
 const contacts = [
   { label: 'Email', value: SITE.email, href: `mailto:${SITE.email}`, external: false },
-  { label: 'GitHub', value: 'github.com/rodson', href: SITE.github, external: true },
-  { label: 'X', value: 'x.com/rodson', href: SITE.x, external: true },
+  { label: 'GitHub', value: SITE.github.replace(/^https?:\/\//, ''), href: SITE.github, external: true },
+  { label: 'X', value: SITE.x.replace(/^https?:\/\//, ''), href: SITE.x, external: true },
 ];
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: SITE.name,
+  url: SITE.url,
+  jobTitle: t('hero.role'),
+  description: t('about.subtitle'),
+  sameAs: [SITE.github, SITE.x],
+};
 ---
 
 <BaseLayout
@@ -112,6 +122,7 @@ const contacts = [
   description={t('about.subtitle')}
   locale={locale}
   ogImage={locale === 'zh' ? '/og/zh-home.png' : '/og/home.png'}
+  jsonLd={personJsonLd}
 >
   <header class="flex flex-col justify-between gap-4 border-b border-line pb-8 sm:flex-row sm:items-end">
     <div>

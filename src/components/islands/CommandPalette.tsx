@@ -47,6 +47,14 @@ export default function CommandPalette({
   const [activeIndex, setActiveIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  function clearCopyTimer() {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }
 
   async function loadIndex() {
     setLoading(true);
@@ -83,11 +91,14 @@ export default function CommandPalette({
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('click', onTriggerClick);
+      clearCopyTimer();
     };
   }, []);
 
   useEffect(() => {
     if (!open) {
+      clearCopyTimer();
+      setCopied(false);
       setQuery('');
       setActiveIndex(0);
       return;
@@ -128,7 +139,9 @@ export default function CommandPalette({
         title: labels.actionTheme,
         onSelect: () => {
           const isDark = document.documentElement.classList.toggle('dark');
-          localStorage.setItem('theme', isDark ? 'dark' : 'light');
+          try {
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+          } catch {}
           setOpen(false);
         },
       },
@@ -147,12 +160,19 @@ export default function CommandPalette({
         title: copied ? labels.actionCopied : labels.actionCopyEmail,
         subtitle: email,
         onSelect: () => {
-          void navigator.clipboard?.writeText(email);
-          setCopied(true);
-          setTimeout(() => {
-            setCopied(false);
-            setOpen(false);
-          }, 700);
+          void (async () => {
+            if (!navigator.clipboard?.writeText) return;
+            try {
+              await navigator.clipboard.writeText(email);
+              clearCopyTimer();
+              setCopied(true);
+              copyTimerRef.current = window.setTimeout(() => {
+                copyTimerRef.current = null;
+                setCopied(false);
+                setOpen(false);
+              }, 700);
+            } catch {}
+          })();
         },
       },
     ];

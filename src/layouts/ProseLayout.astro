@@ -87,7 +87,7 @@ const t = useTranslations(locale);
 
       {(prev || next) && (
         <nav
-          aria-label="Article pagination"
+          aria-label={t('blog.pagination')}
           class="no-print mt-14 grid grid-cols-1 gap-4 border-t border-line pt-8 sm:grid-cols-2"
         >
           {prev ? (
@@ -98,7 +98,7 @@ const t = useTranslations(locale);
               <span class="font-mono text-[11px] text-ink-muted">← {t('blog.previous')}</span>
               <p class="mt-1 text-sm font-medium text-ink group-hover:text-accent">{prev.title}</p>
             </a>
-          ) : <div />}
+          ) : <div class="hidden sm:block" aria-hidden="true" />}
 
           {next && (
             <a
@@ -116,3 +116,43 @@ const t = useTranslations(locale);
     <TableOfContents headings={headings} locale={locale} />
   </div>
 </BaseLayout>
+
+<script>
+  function bindCodeCopyButtons() {
+    const isZh = document.documentElement.lang.toLowerCase().startsWith('zh');
+    const copyLabel = isZh ? '复制' : 'Copy';
+    const copiedLabel = isZh ? '已复制' : 'Copied';
+
+    document.querySelectorAll<HTMLPreElement>('.prose-editorial pre').forEach((pre) => {
+      if (pre.closest('.not-prose') || pre.dataset.copyBound === '1') return;
+      pre.dataset.copyBound = '1';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = copyLabel;
+      btn.setAttribute('aria-label', copyLabel);
+      btn.className =
+        'no-print absolute right-2.5 top-2.5 rounded-md border border-line bg-surface/90 px-2 py-0.5 font-mono text-[11px] text-ink-muted backdrop-blur-xs transition-colors hover:border-ink-muted hover:text-ink';
+
+      let timerId: number | null = null;
+      btn.addEventListener('click', async () => {
+        const text = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+        if (!navigator.clipboard?.writeText) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          if (timerId !== null) window.clearTimeout(timerId);
+          btn.textContent = copiedLabel;
+          timerId = window.setTimeout(() => {
+            btn.textContent = copyLabel;
+            timerId = null;
+          }, 1500);
+        } catch {}
+      });
+
+      pre.appendChild(btn);
+    });
+  }
+
+  bindCodeCopyButtons();
+  document.addEventListener('astro:page-load', bindCodeCopyButtons);
+</script>

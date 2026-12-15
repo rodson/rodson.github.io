@@ -13,9 +13,16 @@ export interface AgentFlowStep {
 interface Props {
   title?: string;
   steps: AgentFlowStep[];
+  inputLabel?: string;
+  outputLabel?: string;
 }
 
-export default function AgentFlow({ title = 'Agent Execution Trace', steps }: Props) {
+export default function AgentFlow({
+  title = 'Agent Execution Trace',
+  steps,
+  inputLabel = 'Input',
+  outputLabel = 'Output',
+}: Props) {
   const [activeId, setActiveId] = useState(steps[0]?.id ?? '');
   const current = steps.find((s) => s.id === activeId) ?? steps[0];
 
@@ -37,6 +44,7 @@ export default function AgentFlow({ title = 'Agent Execution Trace', steps }: Pr
             <div key={step.id} className="flex items-center gap-1.5">
               <button
                 type="button"
+                aria-pressed={active}
                 onClick={() => setActiveId(step.id)}
                 className={`rounded-md border px-2.5 py-1 text-left transition-colors ${
                   active
@@ -59,13 +67,13 @@ export default function AgentFlow({ title = 'Agent Execution Trace', steps }: Pr
 
       <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
         <div className="p-4">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Input</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">{inputLabel}</p>
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-bg p-3 font-mono text-xs leading-relaxed text-ink-secondary">
             {current.input}
           </pre>
         </div>
         <div className="p-4">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Output</p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">{outputLabel}</p>
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-bg p-3 font-mono text-xs leading-relaxed text-ink">
             {current.output}
           </pre>

@@ -7,7 +7,6 @@ import {
   formatDate,
   getAlternateLocale,
   getLocalizedPath,
-  resolveAlternateUrl,
 } from '@/i18n/utils';
 import { extractSlug, findTranslation } from '@/lib/content';
 import { estimateReadingTime } from '@/lib/reading-time';
@@ -31,17 +30,15 @@ const t = useTranslations(locale);
 const { Content, headings } = await render(entry);
 const readingTime = estimateReadingTime(entry.body ?? '');
 
+const targetLocale = getAlternateLocale(locale);
 const altEntry = findTranslation(
   allPublishedPosts,
   entry.data.translationKey,
-  getAlternateLocale(locale)
+  targetLocale
 );
-const altUrl = resolveAlternateUrl({
-  pathname: Astro.url.pathname,
-  currentLocale: locale,
-  hasTranslation: Boolean(altEntry),
-  fallbackSection: '/blog/',
-});
+const altUrl = altEntry
+  ? { href: getLocalizedPath(`/blog/${extractSlug(altEntry.id)}`, targetLocale), isFallback: false }
+  : { href: getLocalizedPath('/blog/', targetLocale), isFallback: true };
 
 const blogPostingJsonLd = {
   '@context': 'https://schema.org',

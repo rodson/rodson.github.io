@@ -21,6 +21,7 @@ interface Props {
   ogType?: 'website' | 'article';
   alternateHref?: string;
   alternateIsFallback?: boolean;
+  noindex?: boolean;
   jsonLd?: Record<string, unknown>;
   wide?: boolean;
 }
@@ -29,10 +30,11 @@ const {
   title,
   description,
   locale,
-  ogImage = '/og/home.png',
+  ogImage = locale === 'zh' ? '/og/zh-home.png' : '/og/home.png',
   ogType = 'website',
   alternateHref,
   alternateIsFallback = false,
+  noindex = false,
   jsonLd,
   wide = false,
 } = Astro.props;
@@ -64,10 +66,22 @@ const zhHref = new URL(
     <title>{title}</title>
     <meta name="description" content={metaDescription} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang="en" href={enHref} />
-    <link rel="alternate" hreflang="zh-CN" href={zhHref} />
-    <link rel="alternate" hreflang="x-default" href={enHref} />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonicalUrl} />
+        {resolvedAlt.isFallback ? (
+          <link rel="alternate" hreflang={locale === 'zh' ? 'zh-CN' : 'en'} href={canonicalUrl} />
+        ) : (
+          <>
+            <link rel="alternate" hreflang="en" href={enHref} />
+            <link rel="alternate" hreflang="zh-CN" href={zhHref} />
+            <link rel="alternate" hreflang="x-default" href={enHref} />
+          </>
+        )}
+      </>
+    )}
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -87,13 +101,16 @@ const zhHref = new URL(
     <meta name="twitter:image" content={ogImageUrl} />
 
     {jsonLd && (
-      <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
     )}
 
     <script is:inline>
       (function () {
         function applyTheme() {
-          const stored = localStorage.getItem('theme');
+          let stored = null;
+          try {
+            stored = localStorage.getItem('theme');
+          } catch {}
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           const isDark = stored ? stored === 'dark' : prefersDark;
           document.documentElement.classList.toggle('dark', isDark);
@@ -116,6 +133,7 @@ const zhHref = new URL(
       locale={locale}
       alternateHref={resolvedAlt.href}
       alternateIsFallback={resolvedAlt.isFallback}
+      wide={wide}
     />
 
     <main
@@ -128,7 +146,7 @@ const zhHref = new URL(
       <slot />
     </main>
 
-    <Footer locale={locale} />
+    <Footer locale={locale} wide={wide} />
     <CommandPalette
       client:idle
       locale={locale}

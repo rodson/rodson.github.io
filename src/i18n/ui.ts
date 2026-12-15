@@ -36,6 +36,7 @@ export const ui = {
     'pillars.fullstack.title': 'Full-Stack Web Systems',
     'pillars.fullstack.desc':
       'Type-safe TypeScript architectures, modern React/Node services, clean APIs, and fast interfaces.',
+    'section.focusAreas': 'Focus areas',
     'section.featuredProjects': 'Selected Projects',
     'section.viewAllProjects': 'All projects',
     'section.latestWriting': 'Latest Writing',
@@ -62,6 +63,7 @@ export const ui = {
     'blog.onThisPage': 'On this page',
     'blog.previous': 'Previous',
     'blog.next': 'Next',
+    'blog.pagination': 'Article pagination',
     'blog.backToList': 'Back to writing',
     'blog.onlyEn': 'EN only',
     'blog.onlyZh': '中文 only',
@@ -122,6 +124,7 @@ export const ui = {
     'pillars.fullstack.title': '全栈 Web 工程架构',
     'pillars.fullstack.desc':
       '端到端类型安全的 TypeScript 体系、现代 React/Node 服务、清晰 API 边界与极致前端性能。',
+    'section.focusAreas': '核心方向',
     'section.featuredProjects': '精选项目',
     'section.viewAllProjects': '全部项目',
     'section.latestWriting': '最新文章',
@@ -148,6 +151,7 @@ export const ui = {
     'blog.onThisPage': '文章目录',
     'blog.previous': '上一篇',
     'blog.next': '下一篇',
+    'blog.pagination': '文章翻页导航',
     'blog.backToList': '返回文章列表',
     'blog.onlyEn': '仅英文',
     'blog.onlyZh': '仅中文',

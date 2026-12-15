@@ -4,16 +4,22 @@ import { SITE, useTranslations } from '@/i18n/ui';
 
 interface Props {
   locale: Locale;
+  wide?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, wide = false } = Astro.props;
 const t = useTranslations(locale);
 const rssHref = locale === 'zh' ? '/zh/rss.xml' : '/rss.xml';
 const year = new Date().getUTCFullYear();
 ---
 
 <footer class="mt-20 border-t border-line">
-  <div class="mx-auto flex max-w-[740px] flex-col gap-3 px-5 py-8 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+  <div
+    class:list={[
+      'mx-auto flex flex-col gap-3 px-5 py-8 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6',
+      wide ? 'max-w-[960px]' : 'max-w-[740px]',
+    ]}
+  >
     <p>© {year} {SITE.name}. {t('footer.rights')}</p>
     <div class="flex items-center gap-4">
       <a href={SITE.github} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-ink">

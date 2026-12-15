@@ -59,7 +59,7 @@ const personJsonLd = {
   locale={locale}
   ogImage={locale === 'zh' ? '/og/zh-home.png' : '/og/home.png'}
   jsonLd={personJsonLd}
-  wide={true}
+  wide={false}
 >
   <section class="max-w-2xl pb-14">
     <p class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 font-mono text-xs text-ink-secondary">
@@ -92,8 +92,8 @@ const personJsonLd = {
     </div>
   </section>
 
-  <section class="border-t border-line py-12" aria-label="Focus areas">
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+  <section class="border-t border-line py-12" aria-label={t('section.focusAreas')}>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {pillars.map((pillar) => (
         <div class="rounded-xl border border-line bg-surface p-5">
           <span class="font-mono text-xs text-ink-muted">{pillar.index}</span>
@@ -121,7 +121,7 @@ const personJsonLd = {
       </a>
     </div>
 
-    <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="mt-6 grid grid-cols-1 gap-4">
       {featuredProjects.map((project) => (
         <ProjectCard
           title={project.data.title}

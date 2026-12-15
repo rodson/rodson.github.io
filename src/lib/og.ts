@@ -71,10 +71,14 @@ function getFonts(includeCjk: boolean): FontEntry[] {
       ),
     ]);
 
-    const cjk: FontEntry[] = [...cachedLatinFonts];
-    if (notoSc) {
-      cjk.push({ name: 'Noto Sans SC', data: notoSc, weight: 500, style: 'normal' });
+    if (!notoSc) {
+      throw new Error('Noto Sans SC WOFF font not found in node_modules/@fontsource/noto-sans-sc');
     }
+
+    const cjk: FontEntry[] = [
+      ...cachedLatinFonts,
+      { name: 'Noto Sans SC', data: notoSc, weight: 500, style: 'normal' },
+    ];
     cachedCjkFonts = cjk;
   }
 
@@ -209,7 +213,7 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
             children: [
               {
                 type: 'div',
-                props: { children: 'rodson.github.io' },
+                props: { children: new URL(SITE.url).host },
               },
               {
                 type: 'div',

@@ -7,7 +7,6 @@ import {
   formatDate,
   getAlternateLocale,
   getLocalizedPath,
-  resolveAlternateUrl,
 } from '@/i18n/utils';
 import { extractSlug, findTranslation } from '@/lib/content';
 
@@ -22,17 +21,15 @@ const t = useTranslations(locale);
 
 const { Content, headings } = await render(entry);
 
+const targetLocale = getAlternateLocale(locale);
 const altEntry = findTranslation(
   allProjects,
   entry.data.translationKey,
-  getAlternateLocale(locale)
+  targetLocale
 );
-const altUrl = resolveAlternateUrl({
-  pathname: Astro.url.pathname,
-  currentLocale: locale,
-  hasTranslation: Boolean(altEntry),
-  fallbackSection: '/projects/',
-});
+const altUrl = altEntry
+  ? { href: getLocalizedPath(`/projects/${extractSlug(altEntry.id)}`, targetLocale), isFallback: false }
+  : { href: getLocalizedPath('/projects/', targetLocale), isFallback: true };
 
 const categoryKey = `projects.filter.${entry.data.category}` as const;
 ---

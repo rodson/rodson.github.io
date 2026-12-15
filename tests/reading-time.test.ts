@@ -8,7 +8,8 @@ describe('estimateReadingTime', () => {
 
   it('counts English words ignoring markdown syntax and code fences', () => {
     const englishText = Array(440).fill('agent').join(' ');
-    const result = estimateReadingTime(`# Title\n\n${englishText}`);
+    const codeFence = '```ts\n' + Array(200).fill('const x = 1;').join('\n') + '\n```';
+    const result = estimateReadingTime(`# Title\n\n${englishText}\n\n${codeFence}`);
     expect(result.minutes).toBe(2);
   });
 
