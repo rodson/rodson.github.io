@@ -1,0 +1,67 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostRow from '@/components/astro/PostRow.astro';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+import { getLocalizedPath } from '@/i18n/utils';
+import { extractSlug, groupPostsByYear, mergeBilingualPosts } from '@/lib/content';
+import { estimateReadingTime } from '@/lib/reading-time';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+
+const allPosts = await getCollection('blog');
+const merged = mergeBilingualPosts(allPosts, locale);
+const grouped = groupPostsByYear(
+  merged.map((item) => ({
+    ...item,
+    data: item.entry.data,
+  }))
+);
+---
+
+<BaseLayout
+  title={`${t('blog.title')} — ${SITE.name}`}
+  description={t('blog.subtitle')}
+  locale={locale}
+>
+  <header class="pb-10">
+    <h1 class="text-3xl font-semibold tracking-tight text-ink">
+      {t('blog.title')}
+    </h1>
+    <p class="mt-3 text-base leading-relaxed text-ink-secondary">
+      {t('blog.subtitle')}
+    </p>
+  </header>
+
+  <div class="space-y-10">
+    {grouped.map(({ year, posts }) => (
+      <section aria-labelledby={`year-${year}`}>
+        <h2
+          id={`year-${year}`}
+          class="border-b border-line pb-2 font-mono text-xs font-medium tracking-wider text-ink-muted"
+        >
+          {year}
+        </h2>
+
+        <div class="mt-1">
+          {posts.map(({ entry, isFallbackLocale }) => (
+            <PostRow
+              title={entry.data.title}
+              href={getLocalizedPath(`/blog/${extractSlug(entry.id)}`, entry.data.locale)}
+              publishedAt={entry.data.publishedAt}
+              locale={locale}
+              readingMinutes={estimateReadingTime(entry.body ?? '').minutes}
+              fallbackLocale={isFallbackLocale ? entry.data.locale : undefined}
+            />
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

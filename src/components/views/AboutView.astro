@@ -1,0 +1,214 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+
+const bioParagraphs =
+  locale === 'zh'
+    ? [
+        '我是 Rodson，一名专注于 Web 全栈系统与 AI Agent 应用研发的软件工程师。我长期工作在 TypeScript 全栈架构、现代前端交互与大模型编排工程的交汇处。',
+        '我相信真正可靠的 AI 产品离不开扎实的软件工程底座：清晰的状态边界、可复现的离线评测、低延迟流式体验，以及能让人类开发者与终端用户随时掌控全局的可观测性。',
+      ]
+    : [
+        "I'm Rodson, a full-stack web engineer and AI Agent developer working at the intersection of TypeScript systems, responsive web interfaces, and production LLM orchestration.",
+        'I focus on bringing rigorous software engineering practices to AI-native products: explicit state boundaries, deterministic offline evals, streaming UX, and clear observability for both operators and end users.',
+      ];
+
+const timeline =
+  locale === 'zh'
+    ? [
+        {
+          period: '2024 — 至今',
+          role: 'AI Agent 与全栈系统架构',
+          summary:
+            '设计并落地多步工具调用 Agent 运行时、混合检索知识库与离线评测流水线，兼顾流式前端体验与后端稳定性。',
+        },
+        {
+          period: '2021 — 2024',
+          role: '高级全栈 Web 工程师',
+          summary:
+            '主导实时协作 Web 平台、端到端类型安全 API 层与组件设计系统，覆盖高并发读写与低延迟同步场景。',
+        },
+        {
+          period: '2019 — 2021',
+          role: '前端与 Web 平台工程',
+          summary:
+            '深耕现代 React 架构、构建性能治理、自动化测试与开发者工具链建设。',
+        },
+      ]
+    : [
+        {
+          period: '2024 — Present',
+          role: 'AI Agents & Full-Stack Systems',
+          summary:
+            'Architecting deterministic multi-step tool-calling runtimes, hybrid retrieval copilots, and offline CI evaluation pipelines with streaming web interfaces.',
+        },
+        {
+          period: '2021 — 2024',
+          role: 'Senior Full-Stack Web Engineer',
+          summary:
+            'Led real-time collaborative web platforms, end-to-end type-safe APIs, and design systems built for low-latency synchronization and high reliability.',
+        },
+        {
+          period: '2019 — 2021',
+          role: 'Frontend & Web Platform Engineering',
+          summary:
+            'Built modern React applications, frontend build pipelines, performance tooling, and automated testing workflows.',
+        },
+      ];
+
+const stackGroups = [
+  {
+    label: 'AI & Agents',
+    items: [
+      'LLM Tool Orchestration',
+      'Structured Outputs / Zod',
+      'Hybrid RAG',
+      'Offline Evals',
+      'OpenAI / Anthropic SDK',
+      'Streaming SSE UX',
+    ],
+  },
+  {
+    label: 'Frontend',
+    items: [
+      'TypeScript',
+      'React',
+      'Astro',
+      'Next.js',
+      'Tailwind CSS',
+      'Web Performance & A11y',
+    ],
+  },
+  {
+    label: 'Backend & Infra',
+    items: [
+      'Node.js',
+      'PostgreSQL / pgvector',
+      'Redis',
+      'WebSockets',
+      'OpenTelemetry',
+      'Docker & GitHub Actions',
+    ],
+  },
+];
+
+const contacts = [
+  { label: 'Email', value: SITE.email, href: `mailto:${SITE.email}`, external: false },
+  { label: 'GitHub', value: 'github.com/rodson', href: SITE.github, external: true },
+  { label: 'X', value: 'x.com/rodson', href: SITE.x, external: true },
+];
+---
+
+<BaseLayout
+  title={`${t('about.title')} — ${SITE.name}`}
+  description={t('about.subtitle')}
+  locale={locale}
+>
+  <header class="flex flex-col justify-between gap-4 border-b border-line pb-8 sm:flex-row sm:items-end">
+    <div>
+      <h1 class="text-3xl font-semibold tracking-tight text-ink">
+        {t('about.title')}
+      </h1>
+      <p class="mt-3 max-w-xl text-base leading-relaxed text-ink-secondary">
+        {t('about.subtitle')}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      data-print-resume
+      class="no-print inline-flex shrink-0 items-center justify-center rounded-lg border border-line bg-surface px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-ink-muted"
+    >
+      {t('about.printResume')}
+    </button>
+  </header>
+
+  <section class="mt-8 space-y-4 text-[15px] leading-relaxed text-ink-secondary">
+    {bioParagraphs.map((paragraph) => (
+      <p>{paragraph}</p>
+    ))}
+  </section>
+
+  <section class="mt-12 border-t border-line pt-10" aria-labelledby="about-experience">
+    <h2 id="about-experience" class="text-lg font-semibold tracking-tight text-ink">
+      {t('about.experience')}
+    </h2>
+
+    <ol class="mt-6 space-y-6">
+      {timeline.map((item) => (
+        <li class="grid grid-cols-1 gap-1.5 sm:grid-cols-[140px_1fr] sm:gap-6">
+          <span class="font-mono text-xs text-ink-muted sm:pt-1">{item.period}</span>
+          <div>
+            <h3 class="text-sm font-medium text-ink">{item.role}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-ink-secondary">{item.summary}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="mt-12 border-t border-line pt-10" aria-labelledby="about-stack">
+    <h2 id="about-stack" class="text-lg font-semibold tracking-tight text-ink">
+      {t('about.stack')}
+    </h2>
+
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {stackGroups.map((group) => (
+        <div class="rounded-xl border border-line bg-surface p-4">
+          <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
+            {group.label}
+          </h3>
+          <ul class="mt-3 flex flex-wrap gap-1.5">
+            {group.items.map((tech) => (
+              <li class="rounded bg-bg px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
+                {tech}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="mt-12 border-t border-line pt-10" aria-labelledby="about-connect">
+    <h2 id="about-connect" class="text-lg font-semibold tracking-tight text-ink">
+      {t('about.connect')}
+    </h2>
+
+    <ul class="mt-4 divide-y divide-line/70">
+      {contacts.map((contact) => (
+        <li class="flex items-center justify-between py-3 text-sm">
+          <span class="font-mono text-xs text-ink-muted">{contact.label}</span>
+          <a
+            href={contact.href}
+            target={contact.external ? '_blank' : undefined}
+            rel={contact.external ? 'noopener noreferrer' : undefined}
+            class="text-ink transition-colors hover:text-accent"
+          >
+            {contact.value}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>
+
+<script>
+  function bindPrintButton() {
+    document.querySelectorAll('[data-print-resume]').forEach((btn) => {
+      if (btn.getAttribute('data-bound') === 'true') return;
+      btn.setAttribute('data-bound', 'true');
+      btn.addEventListener('click', () => window.print());
+    });
+  }
+  bindPrintButton();
+  document.addEventListener('astro:page-load', bindPrintButton);
+</script>

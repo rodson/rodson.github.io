@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import ProjectDetailView from '@/components/views/ProjectDetailView.astro';
+import { extractSlug } from '@/lib/content';
+
+export async function getStaticPaths() {
+  const allProjects = await getCollection('projects');
+  const enProjects = allProjects.filter((entry) => entry.data.locale === 'en');
+
+  return enProjects.map((entry) => ({
+    params: { slug: extractSlug(entry.id) },
+    props: { entry, allProjects },
+  }));
+}
+
+const { entry, allProjects } = Astro.props;
+---
+
+<ProjectDetailView entry={entry} locale="en" allProjects={allProjects} />

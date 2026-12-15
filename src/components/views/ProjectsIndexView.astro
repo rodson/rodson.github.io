@@ -1,0 +1,58 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectFilter from '@/components/islands/ProjectFilter';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+import { getLocalizedPath } from '@/i18n/utils';
+import { extractSlug, sortProjects } from '@/lib/content';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+
+const allProjects = await getCollection('projects');
+const localeProjects = sortProjects(allProjects.filter((p) => p.data.locale === locale));
+
+const items = localeProjects.map((project) => ({
+  title: project.data.title,
+  summary: project.data.summary,
+  href: getLocalizedPath(`/projects/${extractSlug(project.id)}`, locale),
+  category: project.data.category,
+  stack: project.data.stack,
+}));
+---
+
+<BaseLayout
+  title={`${t('projects.title')} — ${SITE.name}`}
+  description={t('projects.subtitle')}
+  locale={locale}
+  wide={true}
+>
+  <header class="max-w-2xl pb-10">
+    <h1 class="text-3xl font-semibold tracking-tight text-ink">
+      {t('projects.title')}
+    </h1>
+    <p class="mt-3 text-base leading-relaxed text-ink-secondary">
+      {t('projects.subtitle')}
+    </p>
+  </header>
+
+  <section aria-label={t('projects.title')}>
+    <ProjectFilter
+      client:load
+      items={items}
+      labels={{
+        all: t('projects.filter.all'),
+        'ai-agent': t('projects.filter.ai-agent'),
+        'ai-app': t('projects.filter.ai-app'),
+        fullstack: t('projects.filter.fullstack'),
+        'open-source': t('projects.filter.open-source'),
+        empty: t('projects.empty'),
+      }}
+    />
+  </section>
+</BaseLayout>

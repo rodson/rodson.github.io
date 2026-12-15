@@ -1,0 +1,139 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import ProseLayout from '@/layouts/ProseLayout.astro';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+import {
+  formatDate,
+  getAlternateLocale,
+  getLocalizedPath,
+  resolveAlternateUrl,
+} from '@/i18n/utils';
+import { findTranslation } from '@/lib/content';
+
+interface Props {
+  entry: CollectionEntry<'projects'>;
+  locale: Locale;
+  allProjects: CollectionEntry<'projects'>[];
+}
+
+const { entry, locale, allProjects } = Astro.props;
+const t = useTranslations(locale);
+
+const { Content, headings } = await render(entry);
+
+const altEntry = findTranslation(
+  allProjects,
+  entry.data.translationKey,
+  getAlternateLocale(locale)
+);
+const altUrl = resolveAlternateUrl({
+  pathname: Astro.url.pathname,
+  currentLocale: locale,
+  hasTranslation: Boolean(altEntry),
+  fallbackSection: '/projects/',
+});
+
+const categoryKey = `projects.filter.${entry.data.category}` as const;
+---
+
+<ProseLayout
+  title={`${entry.data.title} — ${SITE.name}`}
+  description={entry.data.summary}
+  locale={locale}
+  headings={headings}
+  backHref={getLocalizedPath('/projects/', locale)}
+  backLabel={t('projects.backToList')}
+  alternateHref={altUrl.href}
+  alternateIsFallback={altUrl.isFallback}
+>
+  <Fragment slot="header">
+    <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted">
+      <span class="rounded-full border border-line bg-surface px-2.5 py-0.5 text-ink-secondary">
+        {t(categoryKey)}
+      </span>
+      <span aria-hidden="true">·</span>
+      <time datetime={entry.data.publishedAt.toISOString()}>
+        {formatDate(entry.data.publishedAt, locale)}
+      </time>
+    </div>
+
+    <h1 class="mt-4 text-3xl font-semibold tracking-tight text-ink sm:text-[34px] sm:leading-[1.2]">
+      {entry.data.title}
+    </h1>
+
+    <p class="mt-3 text-base leading-relaxed text-ink-secondary">
+      {entry.data.summary}
+    </p>
+
+    <dl class="mt-6 grid grid-cols-1 gap-4 border-t border-line pt-5 sm:grid-cols-2">
+      <div>
+        <dt class="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+          {t('projects.role')}
+        </dt>
+        <dd class="mt-1 text-sm text-ink">{entry.data.role}</dd>
+      </div>
+
+      <div>
+        <dt class="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+          {t('projects.stack')}
+        </dt>
+        <dd class="mt-1.5 flex flex-wrap gap-1.5">
+          {entry.data.stack.map((tech) => (
+            <span class="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
+              {tech}
+            </span>
+          ))}
+        </dd>
+      </div>
+    </dl>
+
+    {(entry.data.demoUrl || entry.data.repoUrl) && (
+      <div class="no-print mt-6 flex flex-wrap items-center gap-3">
+        {entry.data.demoUrl && (
+          <a
+            href={entry.data.demoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-medium text-bg transition-opacity hover:opacity-90"
+          >
+            <span>{t('projects.liveDemo')}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        )}
+        {entry.data.repoUrl && (
+          <a
+            href={entry.data.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-ink-muted"
+          >
+            <span>{t('projects.sourceCode')}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        )}
+      </div>
+    )}
+  </Fragment>
+
+  {entry.data.highlights.length > 0 && (
+    <section
+      aria-label={t('projects.highlights')}
+      class="not-prose mb-8 rounded-xl border border-line bg-surface p-5"
+    >
+      <p class="font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+        {t('projects.highlights')}
+      </p>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-ink-secondary">
+        {entry.data.highlights.map((item) => (
+          <li class="flex items-start gap-2.5">
+            <span class="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent"></span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <Content />
+</ProseLayout>

@@ -1,0 +1,107 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import ProseLayout from '@/layouts/ProseLayout.astro';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+import {
+  formatDate,
+  getAlternateLocale,
+  getLocalizedPath,
+  resolveAlternateUrl,
+} from '@/i18n/utils';
+import { findTranslation } from '@/lib/content';
+import { estimateReadingTime } from '@/lib/reading-time';
+
+interface NavLink {
+  title: string;
+  href: string;
+}
+
+interface Props {
+  entry: CollectionEntry<'blog'>;
+  locale: Locale;
+  allPublishedPosts: CollectionEntry<'blog'>[];
+  prev?: NavLink;
+  next?: NavLink;
+}
+
+const { entry, locale, allPublishedPosts, prev, next } = Astro.props;
+const t = useTranslations(locale);
+
+const { Content, headings } = await render(entry);
+const readingTime = estimateReadingTime(entry.body ?? '');
+
+const altEntry = findTranslation(
+  allPublishedPosts,
+  entry.data.translationKey,
+  getAlternateLocale(locale)
+);
+const altUrl = resolveAlternateUrl({
+  pathname: Astro.url.pathname,
+  currentLocale: locale,
+  hasTranslation: Boolean(altEntry),
+  fallbackSection: '/blog/',
+});
+
+const blogPostingJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: entry.data.title,
+  description: entry.data.description,
+  datePublished: entry.data.publishedAt.toISOString(),
+  ...(entry.data.updatedAt ? { dateModified: entry.data.updatedAt.toISOString() } : {}),
+  inLanguage: locale === 'zh' ? 'zh-CN' : 'en',
+  author: {
+    '@type': 'Person',
+    name: SITE.name,
+    url: SITE.url,
+  },
+  url: new URL(Astro.url.pathname, SITE.url).toString(),
+  ...(entry.data.tags.length > 0 ? { keywords: entry.data.tags.join(', ') } : {}),
+};
+---
+
+<ProseLayout
+  title={`${entry.data.title} — ${SITE.name}`}
+  description={entry.data.description}
+  locale={locale}
+  headings={headings}
+  backHref={getLocalizedPath('/blog/', locale)}
+  backLabel={t('blog.backToList')}
+  alternateHref={altUrl.href}
+  alternateIsFallback={altUrl.isFallback}
+  jsonLd={blogPostingJsonLd}
+  notice={!altEntry ? t('blog.noTranslationNotice') : undefined}
+  prev={prev}
+  next={next}
+>
+  <Fragment slot="header">
+    <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted">
+      <time datetime={entry.data.publishedAt.toISOString()}>
+        {formatDate(entry.data.publishedAt, locale)}
+      </time>
+      <span aria-hidden="true">·</span>
+      <span>{readingTime.minutes} {t('blog.minRead')}</span>
+    </div>
+
+    <h1 class="mt-4 text-3xl font-semibold tracking-tight text-ink sm:text-[34px] sm:leading-[1.2]">
+      {entry.data.title}
+    </h1>
+
+    <p class="mt-3 text-base leading-relaxed text-ink-secondary">
+      {entry.data.description}
+    </p>
+
+    {entry.data.tags.length > 0 && (
+      <div class="mt-5 flex flex-wrap gap-1.5">
+        {entry.data.tags.map((tag) => (
+          <span class="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary">
+            {tag}
+          </span>
+        ))}
+      </div>
+    )}
+  </Fragment>
+
+  <Content />
+</ProseLayout>

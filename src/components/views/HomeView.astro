@@ -1,0 +1,163 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCard from '@/components/astro/ProjectCard.astro';
+import PostRow from '@/components/astro/PostRow.astro';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+import { getLocalizedPath } from '@/i18n/utils';
+import { extractSlug, mergeBilingualPosts, sortProjects } from '@/lib/content';
+import { estimateReadingTime } from '@/lib/reading-time';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+
+const allProjects = await getCollection('projects');
+const localeProjects = sortProjects(allProjects.filter((p) => p.data.locale === locale));
+const featuredOnly = localeProjects.filter((p) => p.data.featured);
+const featuredProjects = (featuredOnly.length > 0 ? featuredOnly : localeProjects).slice(0, 3);
+
+const allPosts = await getCollection('blog');
+const latestPosts = mergeBilingualPosts(allPosts, locale).slice(0, 5);
+
+const pillars = [
+  {
+    index: '01',
+    title: t('pillars.agents.title'),
+    desc: t('pillars.agents.desc'),
+  },
+  {
+    index: '02',
+    title: t('pillars.apps.title'),
+    desc: t('pillars.apps.desc'),
+  },
+  {
+    index: '03',
+    title: t('pillars.fullstack.title'),
+    desc: t('pillars.fullstack.desc'),
+  },
+];
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: SITE.name,
+  url: SITE.url,
+  jobTitle: t('hero.role'),
+  description: t('site.description'),
+  sameAs: [SITE.github, SITE.x],
+};
+---
+
+<BaseLayout
+  title={t('site.title')}
+  description={t('site.description')}
+  locale={locale}
+  jsonLd={personJsonLd}
+  wide={true}
+>
+  <section class="max-w-2xl pb-14">
+    <p class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 font-mono text-xs text-ink-secondary">
+      <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+      <span>{t('hero.role')}</span>
+    </p>
+
+    <h1 class="mt-6 text-3xl font-semibold tracking-tight text-ink sm:text-4xl sm:leading-[1.18]">
+      {t('hero.headline')}
+    </h1>
+
+    <p class="mt-5 text-base leading-relaxed text-ink-secondary sm:text-[17px]">
+      {t('hero.bio')}
+    </p>
+
+    <div class="mt-7 flex flex-wrap items-center gap-3">
+      <a
+        href={getLocalizedPath('/projects/', locale)}
+        class="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+      >
+        <span>{t('hero.ctaProjects')}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a
+        href={getLocalizedPath('/about/', locale)}
+        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink-muted"
+      >
+        {t('hero.ctaAbout')}
+      </a>
+    </div>
+  </section>
+
+  <section class="border-t border-line py-12" aria-label="Focus areas">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+      {pillars.map((pillar) => (
+        <div class="rounded-xl border border-line bg-surface p-5">
+          <span class="font-mono text-xs text-ink-muted">{pillar.index}</span>
+          <h2 class="mt-2.5 text-base font-medium tracking-tight text-ink">
+            {pillar.title}
+          </h2>
+          <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+            {pillar.desc}
+          </p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="border-t border-line py-12">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 class="text-lg font-semibold tracking-tight text-ink">
+        {t('section.featuredProjects')}
+      </h2>
+      <a
+        href={getLocalizedPath('/projects/', locale)}
+        class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
+      >
+        {t('section.viewAllProjects')} →
+      </a>
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+      {featuredProjects.map((project) => (
+        <ProjectCard
+          title={project.data.title}
+          summary={project.data.summary}
+          href={getLocalizedPath(`/projects/${extractSlug(project.id)}`, locale)}
+          category={project.data.category}
+          stack={project.data.stack}
+          locale={locale}
+        />
+      ))}
+    </div>
+  </section>
+
+  <section class="border-t border-line py-12">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 class="text-lg font-semibold tracking-tight text-ink">
+        {t('section.latestWriting')}
+      </h2>
+      <a
+        href={getLocalizedPath('/blog/', locale)}
+        class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
+      >
+        {t('section.viewAllWriting')} →
+      </a>
+    </div>
+
+    <div class="mt-4">
+      {latestPosts.map(({ entry, isFallbackLocale }) => (
+        <PostRow
+          title={entry.data.title}
+          href={getLocalizedPath(`/blog/${extractSlug(entry.id)}`, entry.data.locale)}
+          publishedAt={entry.data.publishedAt}
+          locale={locale}
+          readingMinutes={estimateReadingTime(entry.body ?? '').minutes}
+          fallbackLocale={isFallbackLocale ? entry.data.locale : undefined}
+        />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

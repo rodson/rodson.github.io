@@ -1,0 +1,48 @@
+---
+import { getCollection } from 'astro:content';
+import BlogPostView from '@/components/views/BlogPostView.astro';
+import { getLocalizedPath } from '@/i18n/utils';
+import { extractSlug, filterPublishedPosts } from '@/lib/content';
+
+export async function getStaticPaths() {
+  const allPublished = filterPublishedPosts(await getCollection('blog'));
+  const zhPosts = allPublished
+    .filter((entry) => entry.data.locale === 'zh')
+    .sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+
+  return zhPosts.map((entry, index) => {
+    const prevEntry = zhPosts[index + 1];
+    const nextEntry = zhPosts[index - 1];
+
+    return {
+      params: { slug: extractSlug(entry.id) },
+      props: {
+        entry,
+        allPublished,
+        prev: prevEntry
+          ? {
+              title: prevEntry.data.title,
+              href: getLocalizedPath(`/blog/${extractSlug(prevEntry.id)}`, 'zh'),
+            }
+          : undefined,
+        next: nextEntry
+          ? {
+              title: nextEntry.data.title,
+              href: getLocalizedPath(`/blog/${extractSlug(nextEntry.id)}`, 'zh'),
+            }
+          : undefined,
+      },
+    };
+  });
+}
+
+const { entry, allPublished, prev, next } = Astro.props;
+---
+
+<BlogPostView
+  entry={entry}
+  locale="zh"
+  allPublishedPosts={allPublished}
+  prev={prev}
+  next={next}
+/>
