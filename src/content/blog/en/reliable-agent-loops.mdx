@@ -1,0 +1,67 @@
+---
+title: "Designing Reliable AI Agent Loops in Production"
+description: "Why unconstrained tool-calling loops fail under real workloads, and how explicit state transitions, bounded budgets, and structured error envelopes make agents predictable."
+locale: "en"
+translationKey: "reliable-agent-loops"
+publishedAt: 2026-11-20
+tags: ["AI Agent", "Architecture", "TypeScript"]
+draft: false
+---
+
+## Why Naive Agent Loops Break
+
+A `while (!done)` loop around an LLM tool call looks deceptively simple in a demo. In production, the same loop quickly runs into four failure modes:
+
+- **Silent argument drift**: A model omits a required parameter or guesses an enum value, triggering vague backend errors that cause endless retries.
+- **Unbounded step and token growth**: Each failed tool call appends verbose stack traces to context, inflating latency and cost until the context window collapses.
+- **Non-idempotent side effects**: Retrying a step after a transient network timeout accidentally sends duplicate emails, webhooks, or database writes.
+- **Zero reproducibility**: Without structured step traces, debugging why an agent went off-track yesterday becomes guesswork.
+
+## Treat Every Turn as a Typed State Transition
+
+Instead of hiding control flow in natural-language system prompts, model the loop as a small finite state machine with explicit budgets and typed transitions.
+
+```ts
+export type StepDecision =
+  | { kind: 'tool_call'; name: string; args: unknown; idempotencyKey: string }
+  | { kind: 'handoff'; reason: string }
+  | { kind: 'complete'; output: string };
+
+export interface RunBudget {
+  maxSteps: number;
+  maxWallClockMs: number;
+  maxToolRetriesPerStep: number;
+}
+```
+
+### Bounded Tool Execution
+
+Every tool invocation should pass through a single executor wrapper that enforces:
+
+1. **Schema validation** before execution, returning a concise field-level diff on invalid inputs.
+2. **Hard timeouts** via `AbortSignal.timeout` so a stalled upstream API cannot freeze the whole run.
+3. **Structured error envelopes** (`retryable: boolean`, `code`, `hint`) instead of raw exception strings.
+
+```ts
+export interface ToolResult<T> {
+  ok: boolean;
+  data?: T;
+  error?: {
+    code: string;
+    message: string;
+    retryable: boolean;
+  };
+}
+```
+
+## Separating Observation From Control Flow
+
+One of the highest-leverage improvements in agent engineering is keeping the model focused on **deciding the next action**, while deterministic TypeScript code enforces permissions, rate limits, budget caps, and stop conditions.
+
+When a step hits `maxSteps` or encounters a non-retryable failure, the runtime transitions directly into a graceful `handoff` state with a structured summary of completed work — never an abrupt timeout error.
+
+## Key Takeaways
+
+- Keep orchestration invariants in code, not solely in prompt prose.
+- Return compact, typed error envelopes so the model can self-correct in one turn instead of five.
+- Emit an immutable JSON event per step so every production run can be replayed deterministically in CI.

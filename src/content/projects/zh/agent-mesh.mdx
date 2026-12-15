@@ -1,0 +1,70 @@
+---
+title: "AgentMesh — 确定性多智能体编排引擎"
+summary: "面向工具调用型 AI Agent 的 TypeScript 运行时，提供强类型状态图、沙箱化工具执行与可回放的链路追踪。"
+locale: "zh"
+translationKey: "agent-mesh"
+category: "ai-agent"
+role: "作者 & 首席架构师"
+stack: ["TypeScript", "Node.js", "React", "OpenTelemetry", "Zod"]
+featured: true
+order: 10
+publishedAt: 2026-10-15
+repoUrl: "https://github.com/rodson"
+highlights:
+  - "通过严格的 Zod Schema 修复与有界状态迁移，将工具调用重试循环减少 62%。"
+  - "构建确定性 Trace 回放机制，支持在 CI 中离线复现 Prompt 与规划器回归问题。"
+  - "零厂商锁定的模型适配层，统一支持 OpenAI、Anthropic 与本地 vLLM 推理服务。"
+---
+
+## 问题背景
+
+生产环境中的 AI Agent 很少因为模型本身的能力上限而失败，绝大多数故障都发生在系统边界：畸形的工具参数、静默的局部失败、失控的递归循环，以及难以定位的长尾延迟。早期编排框架往往将控制流隐藏在动态 Prompt 中，导致预算难以约束、回归难以复现、单元测试几乎无法落地。
+
+## 系统架构
+
+AgentMesh 将每一次 Agent 运行建模为显式的强类型状态图，而非无约束的递归对话循环：
+
+1. **强类型规划边界**：在任何副作用执行之前，模型输出必须先通过判别联合类型（`tool_call | ask_user | finish`）校验。
+2. **幂等工具沙箱**：每个工具调用都具备独立超时、结构化错误信封以及单步 Token 与耗时预算限制。
+3. **Trace 优先的存储层**：每次状态迁移都会发出不可变的 JSON 事件流，同时驱动前端实时流式时间线与离线评测回放。
+
+```ts
+import { z } from 'zod';
+
+const PlannerActionSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('tool_call'),
+    tool: z.string(),
+    input: z.record(z.unknown()),
+    idempotencyKey: z.string(),
+  }),
+  z.object({
+    kind: z.literal('ask_user'),
+    question: z.string(),
+  }),
+  z.object({
+    kind: z.literal('finish'),
+    answer: z.string(),
+  }),
+]);
+```
+
+## 关键工程决策
+
+### 用显式状态图替代纯 Prompt 元编排
+
+将编排状态显式保存在 TypeScript 类型系统中，虽然需要提前定义步骤契约，但让排错体验比纯 Prompt 编排提升了一个数量级。每个中间状态均可序列化、可观测，并支持在进程重启后从断点恢复。
+
+### 重试前的结构化 Schema 修复
+
+当模型输出非法的工具参数时，运行时仅将精简后的 Zod 校验差异反馈给模型，而非重放整段历史上下文，从而显著降低 Token 消耗并避免重复踩坑。
+
+### 可回放的 CI 测试夹具
+
+生产环境的 Trace 脱敏后可直接导出为确定性回放夹具。通过步骤哈希 Stub 模型响应与工具输出，规划器逻辑变更可在 CI 中以毫秒级速度完成回归验证，无需触发真实 API 调用。
+
+## 最终成果
+
+- 在多步骤调研与代码编辑工作流中，将工具调用重试循环降低了 **62%**。
+- 工程师可借助 Trace 快照在 5 分钟内离线复现并修复线上 Agent 异常。
+- 基于 OpenTelemetry 统一埋点，在同一视图中清晰呈现单步耗时、Token 成本与缓存命中率。

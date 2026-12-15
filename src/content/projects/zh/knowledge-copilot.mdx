@@ -1,0 +1,70 @@
+---
+title: "KnowledgeCopilot — 混合检索与可验证引用知识助手"
+summary: "面向研发团队的 AI 知识工作台，融合 BM25 与向量混合检索、行内可验证引用与亚秒级流式问答。"
+locale: "zh"
+translationKey: "knowledge-copilot"
+category: "ai-app"
+role: "全栈技术负责人"
+stack: ["Next.js", "TypeScript", "PostgreSQL", "pgvector", "Redis"]
+featured: true
+order: 20
+publishedAt: 2026-08-22
+repoUrl: "https://github.com/rodson"
+highlights:
+  - "结合 pgvector 与 BM25 的倒数排名融合（RRF），将 Top-5 检索召回率提升 34%。"
+  - "实现行内可验证引用，精准锚定原文段落并彻底消除幻觉链接。"
+  - "通过语义查询缓存与增量分块索引，将 p95 首字延迟稳定控制在 680ms 以内。"
+---
+
+## 问题背景
+
+研发与产品团队在日常协作中沉淀了大量 RFC、事故复盘与运维手册。仅依赖纯向量检索的朴素 RAG 方案在面对错误码、配置开关名和 API 路径等精确标识符时表现不佳，而缺乏来源佐证的回答也很难赢得工程师的信任。
+
+## 系统架构
+
+KnowledgeCopilot 将文档入库、混合检索与可信生成解耦为三个可独立扩展的阶段：
+
+1. **结构感知入库**：Markdown、PDF 与知识库文档按标题层级切分，保留父级章节元数据以便上下文扩展。
+2. **混合检索与重排**：查询并发扇出至 PostgreSQL 全文检索与 `pgvector` HNSW 索引，通过倒数排名融合（RRF）合并候选集，再由轻量级交叉编码器完成精排。
+3. **引用校验流式输出**：生成流中嵌入结构化的 `[cite:chunkId]` 标记，前端实时关联已召回的原文片段，悬停即可高亮对应证据段落。
+
+```sql
+WITH semantic AS (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> $1) AS rank
+  FROM document_chunks
+  WHERE workspace_id = $2
+  LIMIT 40
+),
+lexical AS (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tsv, plainto_tsquery($3)) DESC) AS rank
+  FROM document_chunks
+  WHERE workspace_id = $2 AND tsv @@ plainto_tsquery($3)
+  LIMIT 40
+)
+SELECT COALESCE(s.id, l.id) AS chunk_id,
+       COALESCE(1.0 / (60 + s.rank), 0) + COALESCE(1.0 / (60 + l.rank), 0) AS rrf_score
+FROM semantic s
+FULL OUTER JOIN lexical l ON s.id = l.id
+ORDER BY rrf_score DESC
+LIMIT 12;
+```
+
+## 关键工程决策
+
+### 基于 PostgreSQL 的单库混合检索
+
+将词法检索与 `pgvector` 向量检索统一留在 PostgreSQL 内，不仅避免了异构索引双写带来的一致性问题，还能在同一条 SQL 中原子化执行行级权限过滤。
+
+### 服务端确定性引用校验
+
+不依赖模型直接拼写 URL 或页码，而是由服务端为每次请求分配紧凑的数字引用句柄，并在流式转发给浏览器前校验每个句柄是否真实存在于召回上下文中。
+
+### 基于内容哈希的增量重索引
+
+按章节粒度计算内容哈希，文档修改单一段落时仅重新计算变动分块的向量嵌入，即使在高频文档协作期也能将索引新鲜度保持在 10 秒以内。
+
+## 最终成果
+
+- 在包含精确符号与错误码的技术检索场景中，Top-5 召回率提升 **34%**。
+- 结合 Redis 语义缓存，高频新人引导与排障问答的 **p95 首字延迟低于 680ms**。
+- 通过服务端句柄校验机制，彻底杜绝失效或虚构的引用链接。

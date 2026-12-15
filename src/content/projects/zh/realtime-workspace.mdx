@@ -1,0 +1,59 @@
+---
+title: "RealtimeWorkspace — 本地优先实时协作画布与文档"
+summary: "基于 CRDT 状态同步、边缘 WebSocket 房间与离线优先乐观更新构建的多人工程协作空间。"
+locale: "zh"
+translationKey: "realtime-workspace"
+category: "fullstack"
+role: "资深全栈工程师"
+stack: ["React", "TypeScript", "Yjs", "Cloudflare Workers", "SQLite"]
+featured: true
+order: 30
+publishedAt: 2026-06-18
+repoUrl: "https://github.com/rodson"
+highlights:
+  - "实现 16ms 以内的零卡顿本地编辑体验与自动 CRDT 冲突收敛。"
+  - "基于边缘 Durable Objects 实现房间状态扇出，并将压缩后的二进制快照持久化至 SQLite。"
+  - "完整支持在线光标感知、IndexedDB 离线队列与断网重连后的无感合并。"
+---
+
+## 问题背景
+
+分布式研发团队频繁在架构图、技术方案文档与任务清单之间切换。传统的请求-响应模式在高延迟网络下容易出现输入卡顿、并发覆盖，且在设备休眠或网络切换时存在丢失未保存内容的风险。
+
+## 系统架构
+
+RealtimeWorkspace 采用本地优先（Local-First）架构，由浏览器承担即时交互响应，边缘节点负责持久化同步协调：
+
+1. **客户端 CRDT 引擎**：文档树与画布节点均托管于 `Yjs` CRDT 文档并实时镜像至 IndexedDB，支持完整离线编辑与即时撤销重做。
+2. **边缘房间协调器**：每个协作房间对应一个有状态的边缘协调实例，通过 WebSocket 广播二进制增量更新，并对光标感知包做节流分发。
+3. **压缩快照持久化**：增量二进制更新先追加至预写日志，后台周期性合并压缩为完整快照，确保冷启动房间能够快速水合。
+
+```ts
+export function applyBinaryUpdate(
+  doc: Y.Doc,
+  update: Uint8Array,
+  origin: 'local' | 'remote'
+): void {
+  Y.applyUpdate(doc, update, origin);
+}
+```
+
+## 关键工程决策
+
+### 以二进制增量同步替代 JSON 补丁
+
+相较于 JSON Diff 传输方案，发送紧凑的 `Yjs` 二进制状态向量将 WebSocket 带宽占用降低了 70% 以上，同时无论网络包到达顺序如何，都能严格保证最终一致性。
+
+### 瞬态感知与持久化状态解耦
+
+光标坐标、选区高亮和输入状态走独立的瞬态 Awareness 通道且不落盘，避免高频指针移动污染文档历史记录或放大存储体积。
+
+### 确定性离线重连合并
+
+客户端离线编辑后重新接入时，只需与房间协调器交换轻量状态向量，即可双向补齐缺失的增量更新，无需弹出繁琐的手动冲突解决对话框。
+
+## 最终成果
+
+- 即便在模拟 3G 弱网环境下，本地输入与画布拖拽延迟仍稳定在 **16ms 以内**。
+- 引入后台快照压缩后，冷文档加载耗时降低了 **48%**。
+- 单房间稳定支撑 100+ 并发协作者，内存曲线平稳，断线重连恢复可靠。

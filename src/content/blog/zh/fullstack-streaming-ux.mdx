@@ -1,0 +1,53 @@
+---
+title: "AI 应用的全栈流式交互架构实践"
+description: "从类型化 SSE 事件协议、渲染批处理到中途取消与断线续流，系统梳理构建高响应 AI 应用前端与后端的关键模式。"
+locale: "zh"
+translationKey: "fullstack-streaming-ux"
+publishedAt: 2026-09-12
+tags: ["Full-Stack", "AI App", "React"]
+draft: false
+---
+
+## 流式交互不只是逐字打印
+
+大多数 AI 应用最初只是把模型的纯文本流直接塞进聊天气泡里。但只要应用引入了知识检索、工具调用、引用溯源或结构化卡片，纯文本流就会迅速捉襟见肘——用户在看到第一个字之前，往往要对着空白加载动画等待好几秒。
+
+优秀的 AI 体验流式传输的应当是**结构化的生命周期事件**，而不仅仅是字符片段。
+
+## 设计强类型的 SSE 事件协议
+
+基于标准 HTTP 的 Server-Sent Events（SSE）天然兼容 CDN、反向代理与 `fetch` 取消信号。建议为服务端下发的每一帧定义清晰的判别联合类型：
+
+```ts
+export type StreamEvent =
+  | { type: 'status'; phase: 'retrieving' | 'planning' | 'generating' }
+  | { type: 'tool_start'; callId: string; tool: string }
+  | { type: 'tool_end'; callId: string; ok: boolean; durationMs: number }
+  | { type: 'delta'; text: string }
+  | { type: 'citation'; index: number; sourceId: string; snippet: string }
+  | { type: 'done'; usage: { inputTokens: number; outputTokens: number } };
+```
+
+### 首字输出前的即时反馈
+
+在请求进入检索或工具执行阶段的瞬间，就下发 `status` 事件帧。即便模型生成首个 Token 需要 900ms，实时可见的阶段进度也能显著降低用户的等待焦虑。
+
+## 客户端韧性设计模式
+
+### 按帧批处理保障 60fps 流畅渲染
+
+高速推理模型每秒可能推送数十个微小片段。如果每收到一个字节就触发 React 状态更新，会引起频繁的 Markdown 重新解析与布局抖动。将到达的 `delta` 片段先写入缓冲区，再通过 `requestAnimationFrame` 或 32ms 时间窗批量刷入视图即可彻底消除卡顿。
+
+### 干净的取消机制与部分结果保留
+
+务必将 `AbortController` 同时贯穿前端 `fetch` 流与后端上游请求上下文。用户点击**停止生成**时，立即中止上游推理以节省 Token 成本，同时在本地状态中保留已渲染的部分回答，避免丢失上下文。
+
+### 面向长任务的可重连事件流
+
+对于超过 30 秒的多步骤 Agent 任务，按 `runId` 将事件流持久化到 Redis 或 PostgreSQL，并支持 `Last-Event-ID` 断点续传。即使用户刷新页面或移动端切后台重连，客户端也能无缝回放遗漏事件并重新接管实时流。
+
+## 总结
+
+- 下发强类型生命周期事件（`status`、`tool_start`、`citation`、`delta`、`done`），而非黑盒纯文本流。
+- 在更新 React 状态前对文本增量做批处理，保证长文档流式滚动与渲染丝滑无卡顿。
+- 从第一天起就把取消生成与中途刷新当作一等公民交互来设计。

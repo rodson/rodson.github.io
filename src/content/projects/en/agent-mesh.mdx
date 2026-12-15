@@ -1,0 +1,70 @@
+---
+title: "AgentMesh — Deterministic Multi-Agent Orchestrator"
+summary: "A TypeScript runtime for tool-calling AI agents with typed state graphs, sandboxed execution, and replayable trace inspection."
+locale: "en"
+translationKey: "agent-mesh"
+category: "ai-agent"
+role: "Creator & Lead Architect"
+stack: ["TypeScript", "Node.js", "React", "OpenTelemetry", "Zod"]
+featured: true
+order: 10
+publishedAt: 2026-10-15
+repoUrl: "https://github.com/rodson"
+highlights:
+  - "Cut tool-call retry loops by 62% with strict Zod schema repair and bounded state transitions."
+  - "Built deterministic trace replay so prompt and planner regressions can be reproduced offline in CI."
+  - "Zero-lock-in model adapter supporting OpenAI, Anthropic, and local vLLM endpoints."
+---
+
+## Problem Statement
+
+Production AI agents rarely fail because of raw model capability — they fail at the boundaries: malformed tool arguments, silent partial failures, unbounded loops, and opaque latency spikes. Most early orchestration frameworks hide control flow inside dynamic prompts, making it difficult to enforce budgets, debug regressions, or write deterministic tests.
+
+## System Architecture
+
+AgentMesh models every agent run as an explicit typed state graph rather than an unconstrained recursive loop:
+
+1. **Typed Planner Boundary**: Every model decision is validated into a discriminated union (`tool_call | ask_user | finish`) before any side effect runs.
+2. **Idempotent Tool Sandbox**: Tool calls execute with explicit timeouts, structured error envelopes, and per-step token and wall-clock budgets.
+3. **Trace-First Storage**: Each transition emits an immutable JSON event stream that powers both live streaming UI timelines and offline evaluation replays.
+
+```ts
+import { z } from 'zod';
+
+const PlannerActionSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('tool_call'),
+    tool: z.string(),
+    input: z.record(z.unknown()),
+    idempotencyKey: z.string(),
+  }),
+  z.object({
+    kind: z.literal('ask_user'),
+    question: z.string(),
+  }),
+  z.object({
+    kind: z.literal('finish'),
+    answer: z.string(),
+  }),
+]);
+```
+
+## Key Engineering Decisions
+
+### Explicit State Graphs Over Meta-Prompts
+
+Keeping orchestration state explicit in TypeScript made debugging dramatically easier than prompt-only meta-agents, at the modest cost of defining upfront step contracts. Every transition is serializable, inspectable, and resumable after process restarts.
+
+### Structured Schema Repair Before Retry
+
+When a model emits invalid tool arguments, the runtime feeds back only the concise Zod validation diff instead of replaying the full conversation history. This keeps context compact and eliminates repetitive malformed calls.
+
+### Replayable CI Fixtures
+
+Every production trace can be sanitized and exported as a deterministic replay fixture. Model responses and tool outputs are stubbed by step hash so planner logic changes run in milliseconds inside CI without live API calls.
+
+## Outcomes
+
+- Reduced average tool-call retry loops by **62%** across multi-step research and code-editing workflows.
+- Enabled engineers to reproduce and patch production agent failures offline in under 5 minutes using trace snapshots.
+- Standardized telemetry via OpenTelemetry spans, exposing per-step latency, token cost, and cache hit rates in a single dashboard.

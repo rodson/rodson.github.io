@@ -1,0 +1,67 @@
+---
+title: "生产级 AI Agent 循环的可靠性设计"
+description: "剖析无约束工具调用循环在真实负载下失效的根因，以及如何通过显式状态迁移、有界预算与结构化错误信封构建可控的 Agent 运行时。"
+locale: "zh"
+translationKey: "reliable-agent-loops"
+publishedAt: 2026-11-20
+tags: ["AI Agent", "Architecture", "TypeScript"]
+draft: false
+---
+
+## 为什么朴素 Agent 循环在生产环境容易失控
+
+围绕大模型工具调用写一个 `while (!done)` 循环在 Demo 里看似足够简单，但一旦进入真实生产负载，往往会迅速暴露四类典型故障：
+
+- **静默参数漂移**：模型遗漏必填字段或臆造枚举值，触发模糊的后端报错，继而陷入反复重试。
+- **步数与 Token 无界膨胀**：每次失败调用都会把冗长的报错堆栈塞进上下文，推高延迟与成本，最终撑爆上下文窗口。
+- **非幂等副作用**：网络超时后的重试可能重复发送邮件、重复触发 Webhook 或写入脏数据。
+- **缺乏可复现性**：如果没有结构化的单步 Trace，想排查昨天某次 Agent 为什么跑偏几乎只能靠猜。
+
+## 将每一轮决策建模为强类型状态迁移
+
+与其把控制流藏在自然语言 System Prompt 里，不如用有限状态机配合显式预算和强类型迁移来约束循环。
+
+```ts
+export type StepDecision =
+  | { kind: 'tool_call'; name: string; args: unknown; idempotencyKey: string }
+  | { kind: 'handoff'; reason: string }
+  | { kind: 'complete'; output: string };
+
+export interface RunBudget {
+  maxSteps: number;
+  maxWallClockMs: number;
+  maxToolRetriesPerStep: number;
+}
+```
+
+### 有界工具执行层
+
+所有工具调用都应当经过统一的执行器封装，集中落实三道防线：
+
+1. **执行前 Schema 校验**：参数非法时只返回精简的字段级差异，帮助模型一次修正。
+2. **硬超时保护**：通过 `AbortSignal.timeout` 防止慢上游接口拖死整个 Agent 运行周期。
+3. **结构化错误信封**：返回包含 `retryable`、`code` 和 `hint` 的结构化对象，而非原始异常堆栈。
+
+```ts
+export interface ToolResult<T> {
+  ok: boolean;
+  data?: T;
+  error?: {
+    code: string;
+    message: string;
+    retryable: boolean;
+  };
+}
+```
+
+## 让观测决策与控制流职责分离
+
+在 Agent 工程中，性价比最高的原则之一是：让模型专注于**决定下一步做什么**，而把权限校验、限流、预算上限和终止条件全部交给确定性的 TypeScript 代码来执行。
+
+当运行触达 `maxSteps` 或遇到不可重试错误时，运行时会直接切换到优雅的 `handoff` 状态，向用户输出已完成步骤的结构化摘要，而不是抛出一个生硬的超时报错。
+
+## 核心小结
+
+- 编排不变量应当写在代码里，而不是寄希望于 Prompt 约束。
+- 用紧凑、带类型的错误信封替代冗长报错文本，让模型在一轮内完成自愈。
+- 每一步都发出不可变 JSON 事件流，让线上故障可以在 CI 中确定性回放。

@@ -1,0 +1,70 @@
+---
+title: "KnowledgeCopilot — Hybrid RAG & Citation Workspace"
+summary: "An enterprise AI knowledge assistant combining BM25 + vector hybrid retrieval, inline verifiable citations, and sub-second streaming answers."
+locale: "en"
+translationKey: "knowledge-copilot"
+category: "ai-app"
+role: "Lead Full-Stack Engineer"
+stack: ["Next.js", "TypeScript", "PostgreSQL", "pgvector", "Redis"]
+featured: true
+order: 20
+publishedAt: 2026-08-22
+repoUrl: "https://github.com/rodson"
+highlights:
+  - "Improved top-5 retrieval recall by 34% using Reciprocal Rank Fusion over pgvector and BM25."
+  - "Delivered grounded inline citations that link directly to exact source paragraphs with zero hallucinated URLs."
+  - "Sustained p95 time-to-first-token under 680ms via semantic query caching and incremental document indexing."
+---
+
+## Problem Statement
+
+Engineering and product teams accumulate thousands of RFCs, postmortems, and runbooks across disparate tools. Naive vector-only RAG pipelines struggle with exact identifiers — error codes, flag names, and API routes — while opaque answers without verifiable citations erode user trust.
+
+## System Architecture
+
+KnowledgeCopilot separates ingestion, hybrid retrieval, and grounded generation into three independently scalable stages:
+
+1. **Structure-Aware Ingestion**: Markdown, PDFs, and Notion exports are chunked along heading hierarchies with parent-section metadata preserved for context expansion.
+2. **Hybrid Retrieval + Reranking**: Queries fan out in parallel to PostgreSQL full-text search (BM25-style ranking) and `pgvector` HNSW indexes, merged via Reciprocal Rank Fusion (RRF) and refined with a lightweight cross-encoder reranker.
+3. **Citation-Verified Streaming**: The generation stream emits typed `[cite:chunkId]` tokens that the client resolves against retrieved source payloads in real time, highlighting the exact backing passage on hover.
+
+```sql
+WITH semantic AS (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> $1) AS rank
+  FROM document_chunks
+  WHERE workspace_id = $2
+  LIMIT 40
+),
+lexical AS (
+  SELECT id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tsv, plainto_tsquery($3)) DESC) AS rank
+  FROM document_chunks
+  WHERE workspace_id = $2 AND tsv @@ plainto_tsquery($3)
+  LIMIT 40
+)
+SELECT COALESCE(s.id, l.id) AS chunk_id,
+       COALESCE(1.0 / (60 + s.rank), 0) + COALESCE(1.0 / (60 + l.rank), 0) AS rrf_score
+FROM semantic s
+FULL OUTER JOIN lexical l ON s.id = l.id
+ORDER BY rrf_score DESC
+LIMIT 12;
+```
+
+## Key Engineering Decisions
+
+### Single-Store Hybrid Search in PostgreSQL
+
+Running both lexical search and `pgvector` inside PostgreSQL eliminated dual-write consistency bugs and allowed row-level ACL checks to execute atomically inside the same SQL query.
+
+### Deterministic Citation Validation
+
+Instead of trusting the model to format URLs or page numbers, the server assigns compact numeric citation handles per request and validates every emitted handle against the retrieved context map before forwarding tokens to the browser.
+
+### Incremental Re-Indexing via Content Hashing
+
+Documents are hashed at the section level so edits to a single paragraph only re-embed the modified chunk, keeping index freshness under 10 seconds even during active doc sprints.
+
+## Outcomes
+
+- Boosted top-5 retrieval recall by **34%** on technical queries containing exact symbols and error codes.
+- Achieved **p95 TTFT under 680ms** with Redis semantic caching for recurring onboarding and runbook queries.
+- Eliminated broken or fabricated citation links through server-side handle verification.

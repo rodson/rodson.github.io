@@ -1,0 +1,53 @@
+---
+title: "Full-Stack Streaming UX Patterns for AI Applications"
+description: "Practical patterns for turning raw LLM token streams into responsive, resilient interfaces with typed SSE events, cancellation, and optimistic UI states."
+locale: "en"
+translationKey: "fullstack-streaming-ux"
+publishedAt: 2026-09-12
+tags: ["Full-Stack", "AI App", "React"]
+draft: false
+---
+
+## Streaming Is More Than Printing Tokens
+
+Most AI apps start by piping raw text chunks from an LLM endpoint straight into a chat bubble. As soon as your application introduces retrieval, tool calls, citations, or structured cards, raw text streaming breaks down — users stare at a blank spinner for seconds before anything appears.
+
+Great AI UX streams **structured lifecycle events**, not just characters.
+
+## Designing a Typed SSE Protocol
+
+Server-Sent Events (SSE) over standard HTTP work cleanly with CDNs, reverse proxies, and `fetch` abort signals. Define a discriminated union for every frame the server can emit:
+
+```ts
+export type StreamEvent =
+  | { type: 'status'; phase: 'retrieving' | 'planning' | 'generating' }
+  | { type: 'tool_start'; callId: string; tool: string }
+  | { type: 'tool_end'; callId: string; ok: boolean; durationMs: number }
+  | { type: 'delta'; text: string }
+  | { type: 'citation'; index: number; sourceId: string; snippet: string }
+  | { type: 'done'; usage: { inputTokens: number; outputTokens: number } };
+```
+
+### Immediate Feedback Before First Token
+
+Emit a `status` frame the instant the request enters retrieval or tool execution. Even if model generation takes 900ms to emit its first token, showing live progress steps cuts perceived latency dramatically.
+
+## Client-Side Resilience Patterns
+
+### Frame Batching for Smooth 60fps Rendering
+
+High-throughput models can emit dozens of tiny chunks per second. Updating React state on every byte causes unnecessary Markdown re-parses and layout thrashing. Buffer incoming `delta` frames and flush them on `requestAnimationFrame` or a short 32ms window.
+
+### Clean Cancellation and Partial Preservation
+
+Always wire an `AbortController` to both the `fetch` stream and the server request context. When a user clicks **Stop**, abort upstream model generation to save tokens while preserving the already-rendered partial answer in local state so their context is never lost.
+
+### Reconnectable Runs for Long Tasks
+
+For multi-step agent runs that exceed 30 seconds, persist the event stream to Redis or Postgres keyed by `runId` and accept a `Last-Event-ID` header. If a user refreshes the page or switches tabs on mobile, the client seamlessly replays missed events and rejoins the live stream.
+
+## Summary
+
+- Stream typed lifecycle events (`status`, `tool_start`, `citation`, `delta`, `done`) instead of opaque text blobs.
+- Batch text deltas before updating React state to keep scrolling and Markdown rendering jank-free.
+- Treat cancellation and mid-stream refresh as first-class user flows from day one.
