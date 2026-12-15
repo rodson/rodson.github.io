@@ -9,7 +9,7 @@ import {
   getLocalizedPath,
   resolveAlternateUrl,
 } from '@/i18n/utils';
-import { findTranslation } from '@/lib/content';
+import { extractSlug, findTranslation } from '@/lib/content';
 
 interface Props {
   entry: CollectionEntry<'projects'>;
@@ -41,6 +41,7 @@ const categoryKey = `projects.filter.${entry.data.category}` as const;
   title={`${entry.data.title} — ${SITE.name}`}
   description={entry.data.summary}
   locale={locale}
+  ogImage={`/og/projects/${locale}/${extractSlug(entry.id)}.png`}
   headings={headings}
   backHref={getLocalizedPath('/projects/', locale)}
   backLabel={t('projects.backToList')}

@@ -29,6 +29,7 @@ const grouped = groupPostsByYear(
   title={`${t('blog.title')} — ${SITE.name}`}
   description={t('blog.subtitle')}
   locale={locale}
+  ogImage={locale === 'zh' ? '/og/zh-home.png' : '/og/home.png'}
 >
   <header class="pb-10">
     <h1 class="text-3xl font-semibold tracking-tight text-ink">

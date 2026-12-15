@@ -9,7 +9,7 @@ import {
   getLocalizedPath,
   resolveAlternateUrl,
 } from '@/i18n/utils';
-import { findTranslation } from '@/lib/content';
+import { extractSlug, findTranslation } from '@/lib/content';
 import { estimateReadingTime } from '@/lib/reading-time';
 
 interface NavLink {
@@ -65,6 +65,7 @@ const blogPostingJsonLd = {
   title={`${entry.data.title} — ${SITE.name}`}
   description={entry.data.description}
   locale={locale}
+  ogImage={`/og/blog/${locale}/${extractSlug(entry.id)}.png`}
   headings={headings}
   backHref={getLocalizedPath('/blog/', locale)}
   backLabel={t('blog.backToList')}
