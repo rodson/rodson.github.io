@@ -1,0 +1,118 @@
+---
+import type { Locale } from '@/i18n/ui';
+import { useTranslations } from '@/i18n/ui';
+import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '@/components/astro/TableOfContents.astro';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface NavLink {
+  title: string;
+  href: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  headings: Heading[];
+  backHref: string;
+  backLabel: string;
+  ogImage?: string;
+  alternateHref?: string;
+  alternateIsFallback?: boolean;
+  jsonLd?: Record<string, unknown>;
+  notice?: string;
+  prev?: NavLink;
+  next?: NavLink;
+}
+
+const {
+  title,
+  description,
+  locale,
+  headings,
+  backHref,
+  backLabel,
+  ogImage,
+  alternateHref,
+  alternateIsFallback,
+  jsonLd,
+  notice,
+  prev,
+  next,
+} = Astro.props;
+
+const t = useTranslations(locale);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  locale={locale}
+  ogImage={ogImage}
+  ogType="article"
+  alternateHref={alternateHref}
+  alternateIsFallback={alternateIsFallback}
+  jsonLd={jsonLd}
+  wide={true}
+>
+  <div class="mx-auto grid max-w-[960px] grid-cols-1 gap-12 xl:grid-cols-[minmax(0,720px)_192px]">
+    <article class="min-w-0">
+      <a
+        href={backHref}
+        class="no-print inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted transition-colors hover:text-ink"
+      >
+        <span>←</span>
+        <span>{backLabel}</span>
+      </a>
+
+      <header class="mt-6 border-b border-line pb-8">
+        <slot name="header" />
+      </header>
+
+      {notice && (
+        <div class="mt-6 rounded-lg border border-line bg-surface px-4 py-3 text-xs text-ink-secondary">
+          {notice}
+        </div>
+      )}
+
+      <div class="prose-editorial mt-8">
+        <slot />
+      </div>
+
+      {(prev || next) && (
+        <nav
+          aria-label="Article pagination"
+          class="no-print mt-14 grid grid-cols-1 gap-4 border-t border-line pt-8 sm:grid-cols-2"
+        >
+          {prev ? (
+            <a
+              href={prev.href}
+              class="group rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink-muted/60"
+            >
+              <span class="font-mono text-[11px] text-ink-muted">← {t('blog.previous')}</span>
+              <p class="mt-1 text-sm font-medium text-ink group-hover:text-accent">{prev.title}</p>
+            </a>
+          ) : <div />}
+
+          {next && (
+            <a
+              href={next.href}
+              class="group rounded-lg border border-line bg-surface p-4 text-right transition-colors hover:border-ink-muted/60"
+            >
+              <span class="font-mono text-[11px] text-ink-muted">{t('blog.next')} →</span>
+              <p class="mt-1 text-sm font-medium text-ink group-hover:text-accent">{next.title}</p>
+            </a>
+          )}
+        </nav>
+      )}
+    </article>
+
+    <TableOfContents headings={headings} locale={locale} />
+  </div>
+</BaseLayout>

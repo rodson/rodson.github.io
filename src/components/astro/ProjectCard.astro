@@ -1,0 +1,43 @@
+---
+import type { Locale } from '@/i18n/ui';
+import { useTranslations } from '@/i18n/ui';
+
+interface Props {
+  title: string;
+  summary: string;
+  href: string;
+  category: 'ai-agent' | 'ai-app' | 'fullstack' | 'open-source';
+  stack: string[];
+  locale: Locale;
+}
+
+const { title, summary, href, category, stack, locale } = Astro.props;
+const t = useTranslations(locale);
+const categoryKey = `projects.filter.${category}` as const;
+---
+
+<a
+  href={href}
+  class="group block rounded-xl border border-line bg-surface p-5 transition-colors hover:border-ink-muted/60"
+>
+  <div class="flex items-start justify-between gap-4">
+    <h3 class="text-base font-medium tracking-tight text-ink transition-colors group-hover:text-accent">
+      {title}
+    </h3>
+    <span class="shrink-0 rounded-full border border-line px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+      {t(categoryKey)}
+    </span>
+  </div>
+
+  <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+    {summary}
+  </p>
+
+  <div class="mt-4 flex flex-wrap gap-1.5">
+    {stack.slice(0, 5).map((tech) => (
+      <span class="rounded bg-bg px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+        {tech}
+      </span>
+    ))}
+  </div>
+</a>

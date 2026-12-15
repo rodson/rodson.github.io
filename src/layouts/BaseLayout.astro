@@ -1,0 +1,133 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '@fontsource/geist-sans/400.css';
+import '@fontsource/geist-sans/500.css';
+import '@fontsource/geist-sans/600.css';
+import '@fontsource/geist-mono/400.css';
+import '@fontsource/geist-mono/500.css';
+import '@/styles/global.css';
+import type { Locale } from '@/i18n/ui';
+import { SITE, useTranslations } from '@/i18n/ui';
+import { resolveAlternateUrl } from '@/i18n/utils';
+import Header from '@/components/astro/Header.astro';
+import Footer from '@/components/astro/Footer.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  locale: Locale;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  alternateHref?: string;
+  alternateIsFallback?: boolean;
+  jsonLd?: Record<string, unknown>;
+  wide?: boolean;
+}
+
+const {
+  title,
+  description,
+  locale,
+  ogImage = '/og/home.png',
+  ogType = 'website',
+  alternateHref,
+  alternateIsFallback = false,
+  jsonLd,
+  wide = false,
+} = Astro.props;
+
+const t = useTranslations(locale);
+const metaDescription = description ?? t('site.description');
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const ogImageUrl = new URL(ogImage, SITE.url).toString();
+
+const resolvedAlt = alternateHref
+  ? { href: alternateHref, isFallback: alternateIsFallback }
+  : resolveAlternateUrl({ pathname: Astro.url.pathname, currentLocale: locale });
+
+const enHref = new URL(
+  locale === 'en' ? Astro.url.pathname : resolvedAlt.href,
+  SITE.url
+).toString();
+const zhHref = new URL(
+  locale === 'zh' ? Astro.url.pathname : resolvedAlt.href,
+  SITE.url
+).toString();
+---
+
+<!doctype html>
+<html lang={locale === 'zh' ? 'zh-CN' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={metaDescription} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="en" href={enHref} />
+    <link rel="alternate" hreflang="zh-CN" href={zhHref} />
+    <link rel="alternate" hreflang="x-default" href={enHref} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE.name} RSS (${locale.toUpperCase()})`}
+      href={new URL(locale === 'zh' ? '/zh/rss.xml' : '/rss.xml', SITE.url).toString()}
+    />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    {jsonLd && (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+
+    <script is:inline>
+      (function () {
+        function applyTheme() {
+          const stored = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const isDark = stored ? stored === 'dark' : prefersDark;
+          document.documentElement.classList.toggle('dark', isDark);
+        }
+        applyTheme();
+        document.addEventListener('astro:after-swap', applyTheme);
+      })();
+    </script>
+    <ClientRouter />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:text-ink"
+    >
+      {t('nav.skipToContent')}
+    </a>
+
+    <Header
+      locale={locale}
+      alternateHref={resolvedAlt.href}
+      alternateIsFallback={resolvedAlt.isFallback}
+    />
+
+    <main
+      id="main-content"
+      class:list={[
+        'mx-auto w-full flex-1 px-5 pt-12 sm:px-6 sm:pt-16',
+        wide ? 'max-w-[960px]' : 'max-w-[740px]',
+      ]}
+    >
+      <slot />
+    </main>
+
+    <Footer locale={locale} />
+    <slot name="overlays" />
+  </body>
+</html>

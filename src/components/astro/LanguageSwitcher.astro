@@ -1,0 +1,21 @@
+---
+import type { Locale } from '@/i18n/ui';
+import { useTranslations } from '@/i18n/ui';
+
+interface Props {
+  locale: Locale;
+  href: string;
+  isFallback?: boolean;
+}
+
+const { locale, href, isFallback = false } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<a
+  href={href}
+  title={isFallback ? t('lang.fallbackTitle') : t('lang.switchTitle')}
+  class="inline-flex h-8 items-center rounded-md border border-transparent px-2 font-mono text-xs text-ink-secondary transition-colors hover:border-line hover:bg-surface hover:text-ink"
+>
+  {t('lang.switchLabel')}
+</a>
