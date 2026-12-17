@@ -9,35 +9,23 @@ interface Props {
   category: 'ai-agent' | 'ai-app' | 'fullstack' | 'open-source';
   stack: string[];
   locale: Locale;
+  index?: number;
 }
 
-const { title, summary, href, category, stack, locale } = Astro.props;
+const { title, summary, href, category, locale, index = 1 } = Astro.props;
 const t = useTranslations(locale);
 const categoryKey = `projects.filter.${category}` as const;
+const number = String(index).padStart(2, '0');
 ---
 
-<a
-  href={href}
-  class="group block rounded-xl border border-line bg-surface p-5 transition-colors hover:border-ink-muted/60"
->
-  <div class="flex items-start justify-between gap-4">
-    <h3 class="text-base font-medium tracking-tight text-ink transition-colors group-hover:text-accent">
+<a href={href} class="editorial-row group">
+  <span class="w-8 shrink-0 font-mono text-xs text-ink-muted" aria-hidden="true">{number}</span>
+  <span class="min-w-0 flex-1">
+    <span class="block text-[1.0625rem] font-medium tracking-tight text-ink transition-colors group-hover:text-accent">
       {title}
-    </h3>
-    <span class="shrink-0 rounded-full border border-line px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-      {t(categoryKey)}
     </span>
-  </div>
-
-  <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-    {summary}
-  </p>
-
-  <div class="mt-4 flex flex-wrap gap-1.5">
-    {stack.slice(0, 5).map((tech) => (
-      <span class="rounded bg-bg px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-        {tech}
-      </span>
-    ))}
-  </div>
+    <span class="mt-1 block text-sm leading-relaxed text-ink-secondary">{summary}</span>
+  </span>
+  <span class="hidden shrink-0 font-mono text-xs text-ink-muted sm:block">{t(categoryKey)}</span>
+  <span class="editorial-row__arrow shrink-0 text-sm text-accent" aria-hidden="true">↗</span>
 </a>

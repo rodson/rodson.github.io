@@ -5,6 +5,9 @@ import { ui } from '../src/i18n/ui';
 
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
+const hasClass = (source: string, name: string) =>
+  new RegExp(`class(?:Name)?=["'][^"']*\\b${name}\\b`).test(source);
+
 function parseVars(source: string, selector: string): Record<string, string> {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const block = source.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
@@ -87,5 +90,26 @@ describe('quiet editorial visual system', () => {
     expect(footer).toContain("t('footer.signoff')");
     expect(footer).toContain("t('footer.getInTouch')");
     expect(read('src/pages/404.astro')).not.toContain('rounded-lg bg-ink');
+  });
+
+  it('rebuilds home and row components in the editorial idiom', () => {
+    const home = read('src/components/views/HomeView.astro');
+    for (const cls of ['display', 'overline', 'section-rule', 'rail-3', 'content-9']) {
+      expect(hasClass(home, cls)).toBe(true);
+    }
+    expect(home).toContain("t('hero.overline')");
+    expect(home).toContain("t('section.index')");
+
+    const projectCard = read('src/components/astro/ProjectCard.astro');
+    const postRow = read('src/components/astro/PostRow.astro');
+    for (const source of [home, projectCard, postRow]) {
+      expect(source).not.toContain('rounded');
+      expect(source).not.toContain('bg-accent');
+      expect(source).not.toContain('text-bg');
+    }
+    expect(hasClass(projectCard, 'editorial-row')).toBe(true);
+    expect(hasClass(postRow, 'editorial-row')).toBe(true);
+    expect(ui.en['hero.bio'].length).toBeLessThan(160);
+    expect(ui.zh['hero.bio'].length).toBeLessThan(100);
   });
 });

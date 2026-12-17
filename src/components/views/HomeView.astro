@@ -60,104 +60,90 @@ const personJsonLd = {
   ogImage={locale === 'zh' ? '/og/zh-home.png' : '/og/home.png'}
   jsonLd={personJsonLd}
 >
-  <section class="max-w-2xl pb-14">
-    <p class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 font-mono text-xs text-ink-secondary">
-      <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-      <span>{t('hero.role')}</span>
-    </p>
-
-    <h1 class="mt-6 text-3xl font-semibold tracking-tight text-ink sm:text-4xl sm:leading-[1.18]">
-      {t('hero.headline')}
-    </h1>
-
-    <p class="mt-5 text-base leading-relaxed text-ink-secondary sm:text-[17px]">
-      {t('hero.bio')}
-    </p>
-
-    <div class="mt-7 flex flex-wrap items-center gap-3">
-      <a
-        href={getLocalizedPath('/projects/', locale)}
-        class="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90"
-      >
-        <span>{t('hero.ctaProjects')}</span>
-        <span aria-hidden="true">→</span>
-      </a>
-      <a
-        href={getLocalizedPath('/about/', locale)}
-        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink-muted"
-      >
-        {t('hero.ctaAbout')}
-      </a>
+  <section class="grid-12 pb-16 pt-4 sm:pt-8">
+    <div class="rail-3">
+      <p class="overline">{t('hero.overline')}</p>
+    </div>
+    <div class="content-9">
+      <p class="overline text-right"><span aria-hidden="true">01 / </span>{t('section.index')}</p>
+      <h1 class="display mt-8 max-w-3xl">{t('hero.headline')}</h1>
+      <p class="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-secondary">{t('hero.bio')}</p>
+      <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 text-sm">
+        <a href={getLocalizedPath('/projects/', locale)} class="link-underline">{t('hero.ctaProjects')} →</a>
+        <a href={getLocalizedPath('/about/', locale)} class="link-underline">{t('hero.ctaAbout')} →</a>
+        <a href={SITE.github} target="_blank" rel="noopener noreferrer" class="link-underline">GitHub ↗</a>
+        <a href={`mailto:${SITE.email}`} class="link-underline">Email ↗</a>
+      </div>
     </div>
   </section>
 
-  <section class="border-t border-line py-12" aria-label={t('section.focusAreas')}>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {pillars.map((pillar) => (
-        <div class="rounded-xl border border-line bg-surface p-5">
-          <span class="font-mono text-xs text-ink-muted">{pillar.index}</span>
-          <h2 class="mt-2.5 text-base font-medium tracking-tight text-ink">
-            {pillar.title}
-          </h2>
-          <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-            {pillar.desc}
-          </p>
+  <section class="section-rule" aria-label={t('section.focusAreas')}>
+    <div class="grid-12">
+      <div class="rail-3">
+        <h2 class="overline"><span aria-hidden="true">02 / </span>{t('section.focusAreas')}</h2>
+      </div>
+      <div class="content-9">
+        {pillars.map((pillar) => (
+          <div class="grid grid-cols-[2.5rem_1fr] gap-x-4 border-b border-line py-4 sm:grid-cols-[3rem_11rem_1fr] sm:gap-x-6">
+            <span class="font-mono text-xs text-ink-muted" aria-hidden="true">{pillar.index}</span>
+            <h3 class="text-[15px] font-medium text-ink">{pillar.title}</h3>
+            <p class="col-start-2 mt-1 text-sm leading-relaxed text-ink-secondary sm:col-start-3 sm:mt-0">
+              {pillar.desc}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-rule">
+    <div class="grid-12">
+      <div class="rail-3">
+        <h2 class="overline"><span aria-hidden="true">03 / </span>{t('section.featuredProjects')}</h2>
+      </div>
+      <div class="content-9">
+        <div class="mb-4 flex justify-end">
+          <a href={getLocalizedPath('/projects/', locale)} class="link-underline font-mono text-xs text-ink-muted">
+            {t('section.viewAllProjects')} →
+          </a>
         </div>
-      ))}
+        {featuredProjects.map((project, i) => (
+          <ProjectCard
+            title={project.data.title}
+            summary={project.data.summary}
+            href={getLocalizedPath(`/projects/${extractSlug(project.id)}`, locale)}
+            category={project.data.category}
+            stack={project.data.stack}
+            locale={locale}
+            index={i + 1}
+          />
+        ))}
+      </div>
     </div>
   </section>
 
-  <section class="border-t border-line py-12">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 class="text-lg font-semibold tracking-tight text-ink">
-        {t('section.featuredProjects')}
-      </h2>
-      <a
-        href={getLocalizedPath('/projects/', locale)}
-        class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
-      >
-        {t('section.viewAllProjects')} →
-      </a>
-    </div>
-
-    <div class="mt-6 grid grid-cols-1 gap-4">
-      {featuredProjects.map((project) => (
-        <ProjectCard
-          title={project.data.title}
-          summary={project.data.summary}
-          href={getLocalizedPath(`/projects/${extractSlug(project.id)}`, locale)}
-          category={project.data.category}
-          stack={project.data.stack}
-          locale={locale}
-        />
-      ))}
-    </div>
-  </section>
-
-  <section class="border-t border-line py-12">
-    <div class="flex items-baseline justify-between gap-4">
-      <h2 class="text-lg font-semibold tracking-tight text-ink">
-        {t('section.latestWriting')}
-      </h2>
-      <a
-        href={getLocalizedPath('/blog/', locale)}
-        class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
-      >
-        {t('section.viewAllWriting')} →
-      </a>
-    </div>
-
-    <div class="mt-4">
-      {latestPosts.map(({ entry, isFallbackLocale }) => (
-        <PostRow
-          title={entry.data.title}
-          href={getLocalizedPath(`/blog/${extractSlug(entry.id)}`, entry.data.locale)}
-          publishedAt={entry.data.publishedAt}
-          locale={locale}
-          readingMinutes={estimateReadingTime(entry.body ?? '').minutes}
-          fallbackLocale={isFallbackLocale ? entry.data.locale : undefined}
-        />
-      ))}
+  <section class="section-rule">
+    <div class="grid-12">
+      <div class="rail-3">
+        <h2 class="overline"><span aria-hidden="true">04 / </span>{t('section.latestWriting')}</h2>
+      </div>
+      <div class="content-9">
+        <div class="mb-4 flex justify-end">
+          <a href={getLocalizedPath('/blog/', locale)} class="link-underline font-mono text-xs text-ink-muted">
+            {t('section.viewAllWriting')} →
+          </a>
+        </div>
+        {latestPosts.map(({ entry, isFallbackLocale }) => (
+          <PostRow
+            title={entry.data.title}
+            href={getLocalizedPath(`/blog/${extractSlug(entry.id)}`, entry.data.locale)}
+            publishedAt={entry.data.publishedAt}
+            locale={locale}
+            readingMinutes={estimateReadingTime(entry.body ?? '').minutes}
+            fallbackLocale={isFallbackLocale ? entry.data.locale : undefined}
+          />
+        ))}
+      </div>
     </div>
   </section>
 </BaseLayout>

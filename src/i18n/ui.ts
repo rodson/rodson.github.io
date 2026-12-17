@@ -23,11 +23,11 @@ export const ui = {
     'nav.skipToContent': 'Skip to content',
     'hero.role': 'Web Full-Stack & AI Agent Developer',
     'hero.overline': 'FULL-STACK & AI AGENT ENGINEER',
-    'hero.headline': 'Designing resilient full-stack systems and practical AI agents.',
+    'hero.headline': 'Designing resilient systems and practical AI agents.',
     'hero.bio':
-      'I build production web platforms, agentic workflows, and AI-native applications — bridging clean systems engineering with grounded LLM orchestration.',
-    'hero.ctaProjects': 'Selected projects',
-    'hero.ctaAbout': 'About & resume',
+      'I build production web platforms, agentic workflows, and AI-native tools — with the engineering discipline they actually need.',
+    'hero.ctaProjects': 'Selected work',
+    'hero.ctaAbout': 'About',
     'pillars.agents.title': 'AI Agents & Workflows',
     'pillars.agents.desc':
       'Deterministic tool orchestration, structured evals, memory design, and observable multi-step execution.',
@@ -115,11 +115,11 @@ export const ui = {
     'nav.skipToContent': '跳至正文',
     'hero.role': 'Web 全栈开发 & AI Agent 开发者',
     'hero.overline': 'WEB 全栈与 AI AGENT 工程师',
-    'hero.headline': '构建稳健的全栈 Web 系统与可落地的 AI Agent 应用。',
+    'hero.headline': '构建稳健的系统，与可落地的智能。',
     'hero.bio':
-      '专注生产级 Web 架构、Agentic 工作流编排与 AI 原生应用研发，把严谨的软件工程方法带入大模型应用实践。',
-    'hero.ctaProjects': '精选项目',
-    'hero.ctaAbout': '关于与履历',
+      '专注生产级 Web 架构、Agent 编排与 AI 原生应用，把扎实的工程方法带进大模型产品。',
+    'hero.ctaProjects': '精选作品',
+    'hero.ctaAbout': '关于',
     'pillars.agents.title': 'AI Agent 与工作流编排',
     'pillars.agents.desc':
       '可控的工具调用状态机、结构化评测体系、上下文记忆管理与全链路可观测性。',

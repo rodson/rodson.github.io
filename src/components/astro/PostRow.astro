@@ -16,21 +16,19 @@ const { title, href, publishedAt, locale, readingMinutes, fallbackLocale } = Ast
 const t = useTranslations(locale);
 ---
 
-<a
-  href={href}
-  class="group flex flex-col gap-1 border-b border-line/70 py-3.5 transition-colors sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
->
-  <span class="flex items-center gap-2 text-[15px] font-medium text-ink transition-colors group-hover:text-accent">
-    <span>{title}</span>
+<a href={href} class="editorial-row group">
+  <span class="min-w-0 flex-1 text-[1.0625rem] font-medium tracking-tight text-ink transition-colors group-hover:text-accent">
+    {title}
     {fallbackLocale && (
-      <span class="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] font-normal text-ink-muted">
+      <span class="ml-2 whitespace-nowrap font-mono text-[11px] font-normal text-ink-muted">
         {fallbackLocale === 'en' ? t('blog.onlyEn') : t('blog.onlyZh')}
       </span>
     )}
   </span>
-
-  <span class="flex shrink-0 items-center gap-2.5 font-mono text-xs text-ink-muted">
+  <span class="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-mono text-xs text-ink-muted">
     {readingMinutes && <span>{readingMinutes} {t('blog.minRead')}</span>}
+    <span aria-hidden="true">·</span>
     <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, locale)}</time>
   </span>
+  <span class="editorial-row__arrow shrink-0 text-sm text-accent" aria-hidden="true">↗</span>
 </a>
