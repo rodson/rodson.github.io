@@ -5,7 +5,7 @@ const ACCENT_LINE = 2;
 const MAX_DPR = 1.5;
 
 interface Palette {
-  border: string;
+  ink: string;
   accent: string;
 }
 
@@ -19,7 +19,7 @@ function toRgba(hex: string, alpha: number): string {
 function readPalette(doc: Document): Palette {
   const styles = getComputedStyle(doc.documentElement);
   return {
-    border: styles.getPropertyValue('--border').trim() || '#E2DED4',
+    ink: styles.getPropertyValue('--text').trim() || '#191917',
     accent: styles.getPropertyValue('--accent').trim() || '#A6482F',
   };
 }
@@ -38,11 +38,11 @@ function drawContours(
     const phase = (now / PERIODS_MS[i]) * Math.PI * 2 + i * 0.7;
     const baseY = height * ((i + 1) / (LINE_COUNT + 1));
     ctx.beginPath();
-    ctx.lineWidth = 1;
+    ctx.lineWidth = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     ctx.strokeStyle =
       i === ACCENT_LINE
-        ? toRgba(palette.accent, 0.045)
-        : toRgba(palette.border, 0.02 + (i % 3) * 0.012);
+        ? toRgba(palette.accent, 0.075)
+        : toRgba(palette.ink, 0.055 + (i % 3) * 0.012);
 
     for (let x = 0; x <= width + step; x += step) {
       const y =

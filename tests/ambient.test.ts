@@ -10,6 +10,7 @@ function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boole
     moves: 0,
     lines: 0,
     clears: 0,
+    lineYs: [] as number[],
     cancelled: [] as number[],
     frames: [] as FrameCallback[],
     nextFrameId: 1,
@@ -25,7 +26,7 @@ function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boole
     clearRect: () => calls.clears++,
     beginPath: vi.fn(),
     moveTo: () => calls.moves++,
-    lineTo: () => calls.lines++,
+    lineTo: (_x: number, y: number) => { calls.lines++; calls.lineYs.push(y); },
     stroke: () => calls.strokes++,
     set strokeStyle(value: string) { calls.strokeStyles.push(value); },
     get strokeStyle() { return calls.strokeStyles.at(-1) ?? ''; },
@@ -179,7 +180,7 @@ describe('initAmbient', () => {
     const stop = initAmbient(env.doc as unknown as Document);
     env.advance(60);
     const before = env.calls.strokeStyles.at(-1);
-    env.calls.tokens['--border'] = '#2C2C26';
+    env.calls.tokens['--text'] = '#EFECE4';
     env.calls.observerCallback?.();
     env.advance(120);
     expect(env.calls.strokeStyles.at(-1)).not.toBe(before);
@@ -207,13 +208,13 @@ describe('initAmbient', () => {
     const first = initAmbient(env.doc as unknown as Document);
     env.mq.setMatches(true);
     first?.();
-    env.calls.tokens['--border'] = '#2C2C26';
+    env.calls.tokens['--text'] = '#EFECE4';
     env.mq.setMatches(false);
     const restart = initAmbient(env.doc as unknown as Document);
     expect(restart).toBeTypeOf('function');
     env.advance(120);
     expect(env.calls.strokes).toBeGreaterThan(0);
-    expect(env.calls.strokeStyles.at(-1)).toContain('44,44,38');
+    expect(env.calls.strokeStyles.at(-1)).toContain('239,236,228');
     restart?.();
   });
 
@@ -256,7 +257,7 @@ describe('initAmbient', () => {
     const stop = initAmbient(env.doc as unknown as Document);
     env.advance(60);
     const before = env.calls.strokeStyles.at(-1);
-    env.calls.tokens['--border'] = '#2C2C26';
+    env.calls.tokens['--text'] = '#EFECE4';
     env.dispatch('astro:after-swap');
     env.advance(120);
     expect(env.calls.strokeStyles.at(-1)).not.toBe(before);
@@ -271,6 +272,34 @@ describe('initAmbient', () => {
     expect(env.canvas.height).toBe(480);
     env.advance(60);
     expect(env.calls.strokes).toBeGreaterThan(0);
+    stop?.();
+  });
+
+  it('draws contours that are actually perceptible on warm paper', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.advance(60);
+    const paper = [0xF7, 0xF5, 0xF0];
+    const differences = env.calls.strokeStyles.map((style) => {
+      const parts = /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(style);
+      if (!parts) return 0;
+      return Math.max(
+        ...[1, 2, 3].map((i) => Math.abs(Number(parts[i]) - paper[i - 1]) * Number(parts[4]))
+      );
+    });
+    expect(Math.max(...differences)).toBeGreaterThanOrEqual(12);
+    stop?.();
+  });
+
+  it('moves contour geometry within a few seconds', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.advance(60);
+    const first = [...env.calls.lineYs];
+    env.calls.lineYs.length = 0;
+    env.advance(2060);
+    const moved = env.calls.lineYs.some((y, i) => Math.abs(y - (first[i] ?? y)) >= 2);
+    expect(moved).toBe(true);
     stop?.();
   });
 });
