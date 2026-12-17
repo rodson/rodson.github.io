@@ -48,6 +48,18 @@ Keep `@keyframes ambient-drift` (small `translate3d` + `opacity` 0.7→1), reduc
 
 **Tests / Verification** — Update `tests/visual-system.test.ts`: replace bloom-token assertions with `--ambient-dot`, `background-size: 22px 22px`, `mask-image` presence, no `--ambient-bloom`, and pin the `animation: ambient-drift` declaration plus dark-theme dot token. Run the full verification baseline; screenshot light/dark/reduced-motion and mobile (accounting for headless Chrome's 500px minimum viewport); compare against the reference's spacing/fade and confirm no dots are visible behind body copy.
 
+## Calibration (approved 2026-12-17)
+
+The human partner judged the first dot grid too faint and supplied a second reference screenshot. Measured: reference dots are ~22 CSS px apart and 7–10/255 per channel brighter than the near-black background, covering roughly the top half of the viewport before fading. The shipped values (0.06 dark / 0.05 light tokens × 0.7 layer opacity × 1px antialiasing) rendered only ~3–5/255, so the treatment was effectively invisible.
+
+**Approved changes (values only, no architecture change):**
+- `--ambient-dot`: dark `rgba(239,236,228,0.14)`, light `rgba(25,25,23,0.11)`.
+- Dot radius 1px → 1.2px, transparent stop 1.2px → 1.6px; `background-size` stays `22px 22px`.
+- Mask fade stop 85% → 95%, keeping `80% 70% at 50% 0%` and the static `::after` grain.
+- 60s drift, reduced-motion/print guards, dark/light parity and zero JS unchanged.
+
+Target: rendered dot contrast in the 7–10/255 per channel band, verified by an isolated-layer screenshot and a compiled-CSS test pinning the calibrated values.
+
 ## Left to the Builder
 
 - Exact dot radius (1px), spacing (22px), mask ellipse size and fade stop within the stated calm ranges.

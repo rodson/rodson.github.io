@@ -356,4 +356,12 @@ describe('quiet editorial visual system', () => {
     expect(css).toMatch(/--ambient-dot:\s*rgba\(239,236,228/);
     expect(css).toMatch(/::view-transition-old\(\*\)/);
   });
+  it('pins the calibrated dot contrast, radius and fade', async () => {
+    const css = await compiledCss();
+    expect(css).toContain('--ambient-dot: rgba(25,25,23,0.11)');
+    expect(css).toContain('--ambient-dot: rgba(239,236,228,0.14)');
+    expect(css).toMatch(/radial-gradient\(circle, var\(--ambient-dot\) 1\.2px, transparent 1\.6px\)/);
+    expect(css).toMatch(/background-size:\s*22px\s+22px/);
+    expect(css).toMatch(/mask-image:\s*radial-gradient\([^)]*transparent 95%\)/);
+  });
 });

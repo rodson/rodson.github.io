@@ -33,7 +33,7 @@
   --border: #E2DED4;
   --accent: #A6482F;
   --ambient-grain: 0.025;
-  --ambient-dot: rgba(25,25,23,0.05);
+  --ambient-dot: rgba(25,25,23,0.11);
   color-scheme: light;
 }
 
@@ -46,7 +46,7 @@
   --border: #2C2C26;
   --accent: #D98A6A;
   --ambient-grain: 0.04;
-  --ambient-dot: rgba(239,236,228,0.06);
+  --ambient-dot: rgba(239,236,228,0.14);
   color-scheme: dark;
 }
 
@@ -67,10 +67,10 @@
   inset: -20%;
   pointer-events: none;
   will-change: transform;
-  background-image: radial-gradient(circle, var(--ambient-dot) 1px, transparent 1.2px);
+  background-image: radial-gradient(circle, var(--ambient-dot) 1.2px, transparent 1.6px);
   background-size: 22px 22px;
-  mask-image: radial-gradient(80% 70% at 50% 0%, #000 0%, transparent 85%);
-  -webkit-mask-image: radial-gradient(80% 70% at 50% 0%, #000 0%, transparent 85%);
+  mask-image: radial-gradient(80% 70% at 50% 0%, #000 0%, transparent 95%);
+  -webkit-mask-image: radial-gradient(80% 70% at 50% 0%, #000 0%, transparent 95%);
   animation: ambient-drift 60s ease-in-out infinite alternate;
 }
 
