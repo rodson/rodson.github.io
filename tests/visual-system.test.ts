@@ -348,4 +348,12 @@ describe('quiet editorial visual system', () => {
     expect(css).not.toMatch(/radial-gradient\([^)]*var\(--accent\)/);
     expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-dot/);
   });
+  it('keeps dot-matrix guards for reduced motion, print and dark mode', async () => {
+    const css = await compiledCss();
+    const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(reduced).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*none/);
+    expect(css).toMatch(/@media print\s*\{[\s\S]*?\.ambient-bg\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/--ambient-dot:\s*rgba\(239,236,228/);
+    expect(css).toMatch(/::view-transition-old\(\*\)/);
+  });
 });
