@@ -45,10 +45,19 @@ function getFonts(includeCjk: boolean): FontEntry[] {
         'node_modules/@fontsource/geist-sans/files/geist-sans-latin-600-normal.woff'
       ),
     ]);
+    const instrumentSerif400 = loadFirstExisting([
+      resolve(
+        process.cwd(),
+        'node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff'
+      ),
+    ]);
 
     const latin: FontEntry[] = [];
     if (geist400) latin.push({ name: 'Geist Sans', data: geist400, weight: 400, style: 'normal' });
     if (geist600) latin.push({ name: 'Geist Sans', data: geist600, weight: 600, style: 'normal' });
+    if (instrumentSerif400) {
+      latin.push({ name: 'Instrument Serif', data: instrumentSerif400, weight: 400, style: 'normal' });
+    }
     cachedLatinFonts = latin;
   }
 
@@ -104,10 +113,10 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
         flexDirection: 'column',
         justifyContent: 'space-between',
         padding: '64px 72px',
-        backgroundColor: '#0A0A0B',
-        color: '#F4F4F5',
+        backgroundColor: '#F7F5F0',
+        color: '#191917',
         fontFamily: includeCjk ? 'Geist Sans, Noto Sans SC' : 'Geist Sans',
-        border: '1px solid #27272A',
+        border: '1px solid #E2DED4',
       },
       children: [
         {
@@ -125,19 +134,20 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
                   style: {
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '12px',
-                    fontSize: '24px',
+                    gap: '20px',
+                    fontSize: '20px',
+                    letterSpacing: '0.16em',
                     fontWeight: 600,
+                    color: '#6E6B63',
                   },
                   children: [
                     {
                       type: 'div',
                       props: {
                         style: {
-                          width: '12px',
-                          height: '12px',
-                          borderRadius: '9999px',
-                          backgroundColor: '#60A5FA',
+                          width: '40px',
+                          height: '2px',
+                          backgroundColor: '#A6482F',
                         },
                       },
                     },
@@ -150,11 +160,9 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
                     type: 'div',
                     props: {
                       style: {
-                        border: '1px solid #27272A',
-                        borderRadius: '9999px',
-                        padding: '6px 18px',
                         fontSize: '18px',
-                        color: '#A1A1AA',
+                        letterSpacing: '0.12em',
+                        color: '#6E6B63',
                       },
                       children: opts.badge,
                     },
@@ -177,7 +185,10 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
                 props: {
                   style: {
                     fontSize: opts.locale === 'zh' ? '50px' : '54px',
-                    fontWeight: 600,
+                    fontFamily: includeCjk
+                      ? 'Instrument Serif, Geist Sans, Noto Sans SC'
+                      : 'Instrument Serif, Geist Sans',
+                    fontWeight: 400,
                     lineHeight: 1.2,
                     letterSpacing: '-0.02em',
                   },
@@ -189,7 +200,7 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
                 props: {
                   style: {
                     fontSize: '24px',
-                    color: '#A1A1AA',
+                    color: '#57564F',
                     lineHeight: 1.45,
                   },
                   children: opts.subtitle,
@@ -205,10 +216,10 @@ export async function renderOgPng(opts: OgImageOptions): Promise<Buffer> {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              borderTop: '1px solid #27272A',
+              borderTop: '1px solid #E2DED4',
               paddingTop: '24px',
               fontSize: '20px',
-              color: '#71717A',
+              color: '#6E6B63',
             },
             children: [
               {

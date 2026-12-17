@@ -201,4 +201,14 @@ describe('quiet editorial visual system', () => {
     }
     expect(codeTabs).toContain('role="tab"');
   });
+
+  it('restyles build-time OG cards for the editorial palette', () => {
+    const og = read('src/lib/og.ts');
+    for (const color of ['#F7F5F0', '#191917', '#A6482F']) {
+      expect(og).toContain(color);
+    }
+    for (const banned of ['#0A0A0B', '#60A5FA', "borderRadius: '9999px'"]) {
+      expect(og).not.toContain(banned);
+    }
+  });
 });
