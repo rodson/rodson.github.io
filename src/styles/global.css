@@ -33,8 +33,7 @@
   --border: #E2DED4;
   --accent: #A6482F;
   --ambient-grain: 0.025;
-  --ambient-bloom-a: #F1E8E1;
-  --ambient-bloom-b: #EEECE7;
+  --ambient-dot: rgba(25,25,23,0.05);
   color-scheme: light;
 }
 
@@ -47,8 +46,7 @@
   --border: #2C2C26;
   --accent: #D98A6A;
   --ambient-grain: 0.04;
-  --ambient-bloom-a: #2C231D;
-  --ambient-bloom-b: #22221F;
+  --ambient-dot: rgba(239,236,228,0.06);
   color-scheme: dark;
 }
 
@@ -69,10 +67,11 @@
   inset: -20%;
   pointer-events: none;
   will-change: transform;
-  background-image:
-    radial-gradient(60% 60% at 72% 18%, var(--ambient-bloom-a) 0%, transparent 72%),
-    radial-gradient(70% 70% at 22% 82%, var(--ambient-bloom-b) 0%, transparent 76%);
-  animation: ambient-drift 48s ease-in-out infinite alternate;
+  background-image: radial-gradient(circle, var(--ambient-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(80% 70% at 50% 0%, #000 0%, transparent 85%);
+  -webkit-mask-image: radial-gradient(80% 70% at 50% 0%, #000 0%, transparent 85%);
+  animation: ambient-drift 60s ease-in-out infinite alternate;
 }
 
 @keyframes ambient-drift {

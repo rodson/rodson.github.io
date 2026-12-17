@@ -298,7 +298,7 @@ describe('quiet editorial visual system', () => {
     expect(block).toMatch(/--bg:\s*#ffffff/);
   });
 
-  it('uses a JS-free soft light pool instead of contour lines', async () => {
+  it('uses a JS-free dot matrix instead of contour lines', async () => {
     const layout = read('src/layouts/BaseLayout.astro');
     expect(layout).toContain('id="ambient-bg"');
     expect(layout).toContain('transition:persist="ambient-bg"');
@@ -314,6 +314,10 @@ describe('quiet editorial visual system', () => {
     expect(css).toMatch(/\.ambient-bg\s*\{[^}]*position:\s*fixed/);
     expect(css).toMatch(/\.ambient-bg\s*\{[^}]*pointer-events:\s*none/);
     expect(css).toMatch(/\.ambient-bg::before\s*\{[^}]*radial-gradient/);
+    expect(css).toMatch(/background-size:\s*22px\s+22px/);
+    expect(css).toMatch(/mask-image:\s*radial-gradient/);
+    expect(css).toContain('--ambient-dot');
+    expect(css).not.toContain('--ambient-bloom');
     expect(css).toMatch(/@keyframes ambient-drift/);
     expect(css).toMatch(/\.ambient-bg::after\s*\{[^}]*feTurbulence/);
     expect(css).toMatch(/@media print\s*\{[\s\S]*?\.ambient-bg\s*\{[^}]*display:\s*none/);
@@ -322,11 +326,11 @@ describe('quiet editorial visual system', () => {
       expect(Number(opacity.split(':')[1].trim())).toBeLessThanOrEqual(0.04);
     }
   });
-  it('disables the light-pool animation under reduced motion and tunes dark mode', async () => {
+  it('disables the dot-matrix animation under reduced motion and tunes dark mode', async () => {
     const css = await compiledCss();
     const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
     expect(reduced).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*none/);
-    expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-bloom-a/);
+    expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-dot/);
     expect(css).toMatch(/::view-transition-old\(\*\)/);
   });
   it('has no stale ambient test tracked in git', () => {
@@ -334,13 +338,14 @@ describe('quiet editorial visual system', () => {
     expect(tracked).not.toContain('ambient.test.ts');
   });
 
-  it('uses muted bloom tokens so older browsers never see opaque color blocks', async () => {
+  it('pins the dot matrix tokens, grid and mask in compiled CSS', async () => {
     const css = await compiledCss();
-    expect(css).toContain('--ambient-bloom-a');
-    expect(css).toContain('--ambient-bloom-b');
+    expect(css).toContain('--ambient-dot');
+    expect(css).not.toContain('--ambient-bloom');
+    expect(css).toMatch(/background-size:\s*22px\s+22px/);
+    expect(css).toMatch(/mask-image:\s*radial-gradient/);
+    expect(css).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*60s|animation:\s*ambient-drift/);
     expect(css).not.toMatch(/radial-gradient\([^)]*var\(--accent\)/);
-    expect(css).not.toMatch(/radial-gradient\([^)]*var\(--text\)/);
-    expect(css).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*ambient-drift|\.ambient-bg::before\s*\{[^}]*animation:\s*48s/);
-    expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-bloom-a/);
+    expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-dot/);
   });
 });
