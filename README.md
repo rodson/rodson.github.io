@@ -5,7 +5,7 @@ Personal portfolio, project showcase, and bilingual (EN / 中文) engineering bl
 ## Stack
 
 - **Framework:** Astro 5 (static output) with React 19 interactive islands
-- **Styling:** Tailwind CSS v4 + Geist / Geist Mono / Noto Sans SC (`@fontsource`)
+- **Styling:** Tailwind CSS v4 + Geist / Geist Mono / Instrument Serif / Noto Sans SC (`@fontsource`)
 - **Content:** MDX (`@astrojs/mdx`) with Astro Content Collections & Zod schemas
 - **Search & Feeds:** Static locale search indexes (`/search-index.{en,zh}.json`), RSS (`/rss.xml`, `/zh/rss.xml`), sitemap, and build-time OG images (`satori` + `@resvg/resvg-js`)
 - **Tooling:** TypeScript, `astro check`, Vitest, pnpm

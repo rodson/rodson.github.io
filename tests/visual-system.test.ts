@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { ui } from '../src/i18n/ui';
 
@@ -7,6 +7,14 @@ const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
 const hasClass = (source: string, name: string) =>
   new RegExp(`(?:class|className)=[^\\n]*\\b${name}\\b`).test(source);
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'content' ? [] : walk(path);
+    return /\.(astro|tsx|ts|css)$/.test(entry.name) ? [path] : [];
+  });
+}
 
 function parseVars(source: string, selector: string): Record<string, string> {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -210,5 +218,18 @@ describe('quiet editorial visual system', () => {
     for (const banned of ['#0A0A0B', '#60A5FA', "borderRadius: '9999px'"]) {
       expect(og).not.toContain(banned);
     }
+  });
+
+  it('leaves no old-template vocabulary in src', () => {
+    const banned = ['#2563EB', '#60A5FA', '#0A0A0B', 'rounded-full', 'backdrop-blur', 'bg-ink'];
+    const offenders: string[] = [];
+    for (const file of walk(resolve(process.cwd(), 'src'))) {
+      const source = readFileSync(file, 'utf8');
+      for (const needle of banned) {
+        if (source.includes(needle)) offenders.push(`${relative(process.cwd(), file)}: ${needle}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+    expect(Object.keys(ui.zh).sort()).toEqual(Object.keys(ui.en).sort());
   });
 });
