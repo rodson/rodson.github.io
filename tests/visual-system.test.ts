@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { compile } from 'tailwindcss';
@@ -325,7 +326,21 @@ describe('quiet editorial visual system', () => {
     const css = await compiledCss();
     const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
     expect(reduced).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*none/);
-    expect(css).toMatch(/:root\.dark\s+\.ambient-bg::before/);
+    expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-bloom-a/);
     expect(css).toMatch(/::view-transition-old\(\*\)/);
+  });
+  it('has no stale ambient test tracked in git', () => {
+    const tracked = execFileSync('git', ['ls-tree', '--name-only', 'HEAD', 'tests/'], { encoding: 'utf8' });
+    expect(tracked).not.toContain('ambient.test.ts');
+  });
+
+  it('uses muted bloom tokens so older browsers never see opaque color blocks', async () => {
+    const css = await compiledCss();
+    expect(css).toContain('--ambient-bloom-a');
+    expect(css).toContain('--ambient-bloom-b');
+    expect(css).not.toMatch(/radial-gradient\([^)]*var\(--accent\)/);
+    expect(css).not.toMatch(/radial-gradient\([^)]*var\(--text\)/);
+    expect(css).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*ambient-drift|\.ambient-bg::before\s*\{[^}]*animation:\s*48s/);
+    expect(css).toMatch(/:root\.dark\s*\{[^}]*--ambient-bloom-a/);
   });
 });
