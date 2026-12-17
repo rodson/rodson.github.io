@@ -56,59 +56,42 @@ export default function ProjectFilter({ items, labels }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Project categories">
-        {CATEGORIES.map((cat) => {
-          const active = selected === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => selectCategory(cat)}
-              className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors ${
-                active
-                  ? 'border-ink bg-ink text-bg'
-                  : 'border-line bg-surface text-ink-secondary hover:border-ink-muted hover:text-ink'
-              }`}
-            >
-              {labels[cat]}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap gap-x-6 gap-y-2" role="tablist" aria-label="Project categories">
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            role="tab"
+            aria-selected={selected === cat}
+            onClick={() => selectCategory(cat)}
+            className="tab-underline"
+          >
+            {labels[cat]}
+          </button>
+        ))}
       </div>
 
       {visible.length === 0 ? (
         <p className="mt-10 text-sm text-ink-muted">{labels.empty}</p>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {visible.map((project) => (
-            <a
-              key={project.href}
-              href={project.href}
-              className="group block rounded-xl border border-line bg-surface p-5 transition-colors hover:border-ink-muted/60"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-base font-medium tracking-tight text-ink transition-colors group-hover:text-accent">
+        <div className="mt-8">
+          {visible.map((project, i) => (
+            <a key={project.href} href={project.href} className="editorial-row group">
+              <span className="w-8 shrink-0 font-mono text-xs text-ink-muted" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[1.0625rem] font-medium tracking-tight text-ink transition-colors group-hover:text-accent">
                   {project.title}
-                </h2>
-                <span className="shrink-0 rounded-full border border-line px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                  {labels[project.category]}
                 </span>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                {project.summary}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {project.stack.slice(0, 5).map((tech) => (
-                  <span
-                    key={tech}
-                    className="rounded bg-bg px-2 py-0.5 font-mono text-[11px] text-ink-muted"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
+                <span className="mt-1 block text-sm leading-relaxed text-ink-secondary">
+                  {project.summary}
+                </span>
+              </span>
+              <span className="hidden shrink-0 font-mono text-xs text-ink-muted sm:block">
+                {labels[project.category]}
+              </span>
+              <span className="editorial-row__arrow shrink-0 text-sm text-accent" aria-hidden="true">↗</span>
             </a>
           ))}
         </div>

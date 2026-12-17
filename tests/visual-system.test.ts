@@ -6,7 +6,7 @@ import { ui } from '../src/i18n/ui';
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
 const hasClass = (source: string, name: string) =>
-  new RegExp(`class(?:Name)?=["'][^"']*\\b${name}\\b`).test(source);
+  new RegExp(`(?:class|className)=[^\\n]*\\b${name}\\b`).test(source);
 
 function parseVars(source: string, selector: string): Record<string, string> {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -111,5 +111,25 @@ describe('quiet editorial visual system', () => {
     expect(hasClass(postRow, 'editorial-row')).toBe(true);
     expect(ui.en['hero.bio'].length).toBeLessThan(160);
     expect(ui.zh['hero.bio'].length).toBeLessThan(100);
+  });
+
+  it('aligns index views and the project filter with editorial rows', () => {
+    const filter = read('src/components/islands/ProjectFilter.tsx');
+    expect(hasClass(filter, 'tab-underline')).toBe(true);
+    expect(hasClass(filter, 'editorial-row')).toBe(true);
+    for (const marker of ['history.replaceState', 'role="tab"', 'aria-selected']) {
+      expect(filter).toContain(marker);
+    }
+    expect(filter).not.toContain('rounded-full');
+    expect(filter).not.toContain('rounded-xl');
+
+    const projectsIndex = read('src/components/views/ProjectsIndexView.astro');
+    const blogIndex = read('src/components/views/BlogIndexView.astro');
+    for (const source of [projectsIndex, blogIndex]) {
+      expect(hasClass(source, 'overline')).toBe(true);
+      expect(hasClass(source, 'display')).toBe(true);
+      expect(hasClass(source, 'section-rule')).toBe(true);
+    }
+    expect(blogIndex).toContain('groupPostsByYear');
   });
 });
