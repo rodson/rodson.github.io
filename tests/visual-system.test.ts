@@ -68,4 +68,24 @@ describe('quiet editorial visual system', () => {
       expect((ui.zh as Record<string, string>)[key]).toBeTruthy();
     }
   });
+
+  it('uses one universal shell and keeps zero-FOUC theme handling', () => {
+    expect(read('src/layouts/BaseLayout.astro')).toContain('astro:after-swap');
+    expect(read('src/layouts/BaseLayout.astro')).toContain('ClientRouter');
+    for (const file of [
+      'src/layouts/BaseLayout.astro',
+      'src/components/astro/Header.astro',
+      'src/components/astro/Footer.astro',
+      'src/components/views/HomeView.astro',
+      'src/components/views/ProjectsIndexView.astro',
+      'src/layouts/ProseLayout.astro',
+    ]) {
+      expect(read(file)).not.toContain('wide');
+    }
+    const footer = read('src/components/astro/Footer.astro');
+    expect(footer).toMatch(/class="[^"]*\bshell\b/);
+    expect(footer).toContain("t('footer.signoff')");
+    expect(footer).toContain("t('footer.getInTouch')");
+    expect(read('src/pages/404.astro')).not.toContain('rounded-lg bg-ink');
+  });
 });

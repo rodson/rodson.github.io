@@ -9,10 +9,9 @@ interface Props {
   locale: Locale;
   alternateHref: string;
   alternateIsFallback?: boolean;
-  wide?: boolean;
 }
 
-const { locale, alternateHref, alternateIsFallback = false, wide = false } = Astro.props;
+const { locale, alternateHref, alternateIsFallback = false } = Astro.props;
 const t = useTranslations(locale);
 const pathname = Astro.url.pathname;
 
@@ -27,60 +26,37 @@ function isActive(href: string): boolean {
 }
 ---
 
-<header class="sticky top-0 z-30 border-b border-line/80 bg-bg/85 backdrop-blur-md">
-  <div
-    class:list={[
-      'mx-auto flex h-14 items-center justify-between px-5 sm:px-6',
-      wide ? 'max-w-[960px]' : 'max-w-[740px]',
-    ]}
-  >
+<header class="bg-bg">
+  <div class="shell flex min-h-16 flex-wrap items-center justify-between gap-x-8 gap-y-1 py-3">
     <a
       href={getLocalizedPath('/', locale)}
-      class="flex items-center gap-2 font-medium tracking-tight text-ink transition-opacity hover:opacity-80"
+      class="font-mono text-sm tracking-[0.12em] text-ink transition-opacity hover:opacity-70"
     >
-      <span class="inline-block h-2 w-2 rounded-full bg-accent"></span>
-      <span>{SITE.name}</span>
+      {SITE.name}
     </a>
 
-    <nav aria-label="Main navigation" class="flex items-center gap-1 sm:gap-2">
+    <nav aria-label="Main navigation" class="flex flex-wrap items-center gap-x-6 gap-y-1">
       {navItems.map((item) => (
         <a
           href={item.href}
           aria-current={isActive(item.href) ? 'page' : undefined}
-          class:list={[
-            'rounded-md px-2.5 py-1.5 text-sm transition-colors',
-            isActive(item.href)
-              ? 'font-medium text-ink'
-              : 'text-ink-secondary hover:text-ink',
-          ]}
+          data-active={isActive(item.href) ? 'true' : undefined}
+          class="link-underline text-sm"
         >
           {item.label}
         </a>
       ))}
 
-      <span class="mx-1 h-4 w-px bg-line" aria-hidden="true"></span>
+      <span class="mx-1 hidden h-4 w-px bg-line sm:block" aria-hidden="true"></span>
 
       <button
         type="button"
         data-open-command-palette
         aria-label={t('nav.search')}
         title={`${t('nav.search')} (⌘K)`}
-        class="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-2 font-mono text-xs text-ink-muted transition-colors hover:text-ink"
+        class="overline transition-colors hover:text-ink"
       >
-        <svg
-          class="h-3.5 w-3.5 sm:hidden"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-        <span class="hidden sm:inline">⌘K</span>
+        ⌘K
       </button>
 
       <LanguageSwitcher

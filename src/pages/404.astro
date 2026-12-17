@@ -14,31 +14,21 @@ const tZh = useTranslations('zh');
   alternateIsFallback={true}
   noindex={true}
 >
-  <section class="py-16 text-center">
-    <p class="font-mono text-xs tracking-widest text-ink-muted">404</p>
-    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-ink">
+  <section class="section-rule">
+    <p class="overline">404</p>
+    <h1 class="display mt-5">
       {tEn('notFound.title')} / {tZh('notFound.title')}
     </h1>
-    <p class="mx-auto mt-4 max-w-md text-sm leading-relaxed text-ink-secondary">
+    <p class="mt-6 max-w-xl text-base leading-relaxed text-ink-secondary">
       {tEn('notFound.desc')}
     </p>
-    <p class="mx-auto mt-1 max-w-md text-sm leading-relaxed text-ink-muted">
+    <p class="mt-1 max-w-xl text-base leading-relaxed text-ink-muted">
       {tZh('notFound.desc')}
     </p>
 
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-      <a
-        href="/"
-        class="inline-flex items-center rounded-lg bg-ink px-4 py-2 text-sm font-medium text-bg transition-opacity hover:opacity-90"
-      >
-        {tEn('notFound.homeEn')}
-      </a>
-      <a
-        href="/zh/"
-        class="inline-flex items-center rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink-muted"
-      >
-        {tZh('notFound.homeZh')}
-      </a>
+    <div class="mt-8 flex flex-wrap items-center gap-6 text-sm">
+      <a href="/" class="link-underline">{tEn('notFound.homeEn')} →</a>
+      <a href="/zh/" class="link-underline">{tZh('notFound.homeZh')} →</a>
     </div>
   </section>
 </BaseLayout>

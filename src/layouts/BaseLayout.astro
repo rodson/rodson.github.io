@@ -25,7 +25,6 @@ interface Props {
   alternateIsFallback?: boolean;
   noindex?: boolean;
   jsonLd?: Record<string, unknown>;
-  wide?: boolean;
 }
 
 const {
@@ -38,7 +37,6 @@ const {
   alternateIsFallback = false,
   noindex = false,
   jsonLd,
-  wide = false,
 } = Astro.props;
 
 const t = useTranslations(locale);
@@ -135,20 +133,13 @@ const zhHref = new URL(
       locale={locale}
       alternateHref={resolvedAlt.href}
       alternateIsFallback={resolvedAlt.isFallback}
-      wide={wide}
     />
 
-    <main
-      id="main-content"
-      class:list={[
-        'mx-auto w-full flex-1 px-5 pt-12 sm:px-6 sm:pt-16',
-        wide ? 'max-w-[960px]' : 'max-w-[740px]',
-      ]}
-    >
+    <main id="main-content" class="shell flex-1 pt-12 sm:pt-16" transition:animate="fade">
       <slot />
     </main>
 
-    <Footer locale={locale} wide={wide} />
+    <Footer locale={locale} />
     <CommandPalette
       client:idle
       locale={locale}
