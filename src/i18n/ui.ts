@@ -22,6 +22,7 @@ export const ui = {
     'nav.search': 'Search',
     'nav.skipToContent': 'Skip to content',
     'hero.role': 'Web Full-Stack & AI Agent Developer',
+    'hero.overline': 'FULL-STACK & AI AGENT ENGINEER',
     'hero.headline': 'Designing resilient full-stack systems and practical AI agents.',
     'hero.bio':
       'I build production web platforms, agentic workflows, and AI-native applications — bridging clean systems engineering with grounded LLM orchestration.',
@@ -37,6 +38,7 @@ export const ui = {
     'pillars.fullstack.desc':
       'Type-safe TypeScript architectures, modern React/Node services, clean APIs, and fast interfaces.',
     'section.focusAreas': 'Focus areas',
+    'section.index': 'Index',
     'section.featuredProjects': 'Selected Projects',
     'section.viewAllProjects': 'All projects',
     'section.latestWriting': 'Latest Writing',
@@ -98,6 +100,8 @@ export const ui = {
     'notFound.homeZh': '前往中文首页',
     'footer.rights': 'Built with Astro, React & Tailwind CSS.',
     'footer.rss': 'RSS',
+    'footer.signoff': "Let's build something reliable.",
+    'footer.getInTouch': 'Get in touch',
   },
   zh: {
     'site.title': 'Rodson — Web 全栈 & AI Agent 开发者',
@@ -110,6 +114,7 @@ export const ui = {
     'nav.search': '搜索',
     'nav.skipToContent': '跳至正文',
     'hero.role': 'Web 全栈开发 & AI Agent 开发者',
+    'hero.overline': 'WEB 全栈与 AI AGENT 工程师',
     'hero.headline': '构建稳健的全栈 Web 系统与可落地的 AI Agent 应用。',
     'hero.bio':
       '专注生产级 Web 架构、Agentic 工作流编排与 AI 原生应用研发，把严谨的软件工程方法带入大模型应用实践。',
@@ -125,6 +130,7 @@ export const ui = {
     'pillars.fullstack.desc':
       '端到端类型安全的 TypeScript 体系、现代 React/Node 服务、清晰 API 边界与极致前端性能。',
     'section.focusAreas': '核心方向',
+    'section.index': '索引',
     'section.featuredProjects': '精选项目',
     'section.viewAllProjects': '全部项目',
     'section.latestWriting': '最新文章',
@@ -186,6 +192,8 @@ export const ui = {
     'notFound.homeZh': '前往中文首页',
     'footer.rights': '基于 Astro、React 与 Tailwind CSS 构建。',
     'footer.rss': 'RSS 订阅',
+    'footer.signoff': '一起做点可靠的东西。',
+    'footer.getInTouch': '联系我',
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 

@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, it, expect } from 'vitest';
+import { ui } from '../src/i18n/ui';
+
+const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
+
+function parseVars(source: string, selector: string): Record<string, string> {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const block = source.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  const vars: Record<string, string> = {};
+  for (const [, name, value] of block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    vars[name] = value.trim();
+  }
+  return vars;
+}
+
+function luminance(hex: string): number {
+  const channels = hex.slice(1).match(/../g)!.map((pair) => {
+    const c = parseInt(pair, 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('quiet editorial visual system', () => {
+  it('pins the light and dark palettes to AA-compliant values', () => {
+    const css = read('src/styles/global.css');
+    const light = parseVars(css, ':root');
+    const dark = parseVars(css, ':root.dark');
+
+    expect(light['--accent']).toBe('#A6482F');
+    expect(light['--text-muted']).toBe('#6E6B63');
+    expect(dark['--accent']).toBe('#D98A6A');
+    expect(dark['--text-muted']).toBe('#8B887E');
+
+    const pairs = [light, dark].flatMap((theme) =>
+      ['--text-muted', '--accent', '--text-secondary', '--text'].flatMap((fg) =>
+        ['--bg', '--surface'].map((bg) => contrast(theme[fg], theme[bg]))
+      )
+    );
+    expect(Math.min(...pairs)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('defines the shared editorial utilities, display font, and CJK/motion guards', () => {
+    const css = read('src/styles/global.css');
+    for (const cls of [
+      '.shell', '.grid-12', '.rail-3', '.content-9', '.prose-8', '.toc-3',
+      '.overline', '.display', '.editorial-row', '.editorial-row__arrow',
+      '.link-underline', '.section-rule', '.tab-underline', '.signoff',
+    ]) {
+      expect(css).toContain(cls);
+    }
+    expect(css).toContain('--font-display');
+    expect(css).toMatch(/:lang\(zh\)[^}]*text-transform:\s*none/);
+    expect(css).toContain(':focus-visible');
+    expect(css).toContain('prefers-reduced-motion');
+  });
+
+  it('adds the editorial UI strings to both locales', () => {
+    for (const key of ['hero.overline', 'section.index', 'footer.signoff', 'footer.getInTouch']) {
+      expect((ui.en as Record<string, string>)[key]).toBeTruthy();
+      expect((ui.zh as Record<string, string>)[key]).toBeTruthy();
+    }
+  });
+});

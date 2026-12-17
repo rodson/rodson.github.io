@@ -184,6 +184,9 @@ importers:
       '@fontsource/geist-sans':
         specifier: ^5.2.5
         version: 5.3.1
+      '@fontsource/instrument-serif':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/noto-sans-sc':
         specifier: ^5.2.5
         version: 5.3.2
@@ -886,6 +889,9 @@ packages:
 
   '@fontsource/geist-sans@5.3.1':
     resolution: {integrity: sha512-uSKsOZOxmOnGwLeliFyzojmLwTrVoi45AzY2bOPUOwQP7dBl14y8ck0TpwX9filu59SjdLUOZMItNxBL1xzRRA==}
+
+  '@fontsource/instrument-serif@5.3.1':
+    resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
 
   '@fontsource/noto-sans-sc@5.3.2':
     resolution: {integrity: sha512-xtDKISO6CeW/gY7TlhAl6DGonszf4cxSqUyqeEOev+JjnKyJBVvnGq9ldXCyypcO3np86qI48Y8EYSwQ++sj2w==}
@@ -3835,6 +3841,8 @@ snapshots:
   '@fontsource/geist-mono@5.3.1': {}
 
   '@fontsource/geist-sans@5.3.1': {}
+
+  '@fontsource/instrument-serif@5.3.1': {}
 
   '@fontsource/noto-sans-sc@5.3.2': {}
 
