@@ -12,8 +12,11 @@ function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boole
     clears: 0,
     cancelled: [] as number[],
     frames: [] as FrameCallback[],
+    nextFrameId: 1,
+    pendingFrames: new Map<number, FrameCallback>(),
     strokeStyles: [] as string[],
-    visibilityHandlers: [] as Array<() => void>,
+    handlers: {} as Record<string, Array<() => void>>,
+    resizeCallback: null as null | (() => void),
     observerCallback: null as null | (() => void),
     tokens: { '--border': '#E2DED4', '--accent': '#A6482F', '--text': '#191917' } as Record<string, string>,
   };
@@ -39,7 +42,9 @@ function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boole
   const doc = {
     getElementById: vi.fn(() => canvas),
     documentElement: {},
-    addEventListener: vi.fn((_type: string, handler: () => void) => calls.visibilityHandlers.push(handler)),
+    addEventListener: vi.fn((type: string, handler: () => void) => {
+      (calls.handlers[type] ??= []).push(handler);
+    }),
     removeEventListener: vi.fn(),
     hidden: false,
   };
@@ -58,22 +63,32 @@ function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boole
   const resizeObserver = { observe: vi.fn(), disconnect: vi.fn() };
   const mutationObserver = { observe: vi.fn(), disconnect: vi.fn() };
 
-  vi.stubGlobal('window', {
-    matchMedia: () => mq,
-    innerWidth: 1200,
-    innerHeight: 800,
-    devicePixelRatio: dpr,
-  });
+  const win = { matchMedia: () => mq, innerWidth: 1200, innerHeight: 800, devicePixelRatio: dpr };
+  vi.stubGlobal('window', win);
   vi.stubGlobal('document', doc);
   vi.stubGlobal('getComputedStyle', () => ({
     getPropertyValue: (name: string) => calls.tokens[name] ?? '',
   }));
   vi.stubGlobal('requestAnimationFrame', (cb: FrameCallback) => {
+    const id = calls.nextFrameId++;
+    calls.pendingFrames.set(id, cb);
     calls.frames.push(cb);
-    return calls.frames.length;
+    return id;
   });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => calls.cancelled.push(id));
-  vi.stubGlobal('ResizeObserver', class { constructor(_cb: () => void) {} observe = resizeObserver.observe; disconnect = resizeObserver.disconnect; });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    calls.cancelled.push(id);
+    const cb = calls.pendingFrames.get(id);
+    if (cb) {
+      const index = calls.frames.indexOf(cb);
+      if (index >= 0) calls.frames.splice(index, 1);
+      calls.pendingFrames.delete(id);
+    }
+  });
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(cb: () => void) { calls.resizeCallback = cb; }
+    observe = resizeObserver.observe;
+    disconnect = resizeObserver.disconnect;
+  });
   vi.stubGlobal('MutationObserver', class {
     constructor(cb: () => void) { calls.observerCallback = cb; }
     observe = mutationObserver.observe;
@@ -82,14 +97,26 @@ function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boole
 
   const advance = (now: number) => {
     const frame = calls.frames.shift();
-    if (frame) frame(now);
+    if (!frame) return;
+    for (const [id, cb] of calls.pendingFrames) {
+      if (cb === frame) { calls.pendingFrames.delete(id); break; }
+    }
+    frame(now);
   };
   const setHidden = (hidden: boolean) => {
     doc.hidden = hidden;
-    calls.visibilityHandlers.forEach((handler) => handler());
+    (calls.handlers.visibilitychange ?? []).forEach((handler) => handler());
+  };
+  const dispatch = (type: string) => {
+    (calls.handlers[type] ?? []).forEach((handler) => handler());
+  };
+  const setViewport = (width: number, height: number) => {
+    win.innerWidth = width;
+    win.innerHeight = height;
+    calls.resizeCallback?.();
   };
 
-  return { calls, canvas, doc, mq, resizeObserver, mutationObserver, advance, setHidden };
+  return { calls, canvas, doc, mq, resizeObserver, mutationObserver, advance, setHidden, dispatch, setViewport };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -173,5 +200,77 @@ describe('initAmbient', () => {
     expect(initAmbient(env.doc as unknown as Document)).toBeNull();
     expect(env.canvas.dataset.ambientBound).toBeUndefined();
     expect(env.calls.frames).toHaveLength(0);
+  });
+
+  it('restarts with the current palette after reduced motion is disabled', () => {
+    const env = stubDom();
+    const first = initAmbient(env.doc as unknown as Document);
+    env.mq.setMatches(true);
+    first?.();
+    env.calls.tokens['--border'] = '#2C2C26';
+    env.mq.setMatches(false);
+    const restart = initAmbient(env.doc as unknown as Document);
+    expect(restart).toBeTypeOf('function');
+    env.advance(120);
+    expect(env.calls.strokes).toBeGreaterThan(0);
+    expect(env.calls.strokeStyles.at(-1)).toContain('44,44,38');
+    restart?.();
+  });
+
+  it('never schedules frames while hidden', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.setHidden(true);
+    expect(env.calls.frames).toHaveLength(0);
+    env.advance(60);
+    expect(env.calls.frames).toHaveLength(0);
+    expect(env.calls.strokes).toBe(0);
+    stop?.();
+  });
+
+  it('clears the canvas on stop and never draws after stopping', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.advance(60);
+    const strokes = env.calls.strokes;
+    const clears = env.calls.clears;
+    stop?.();
+    expect(env.calls.clears).toBeGreaterThan(clears);
+    env.advance(120);
+    expect(env.calls.strokes).toBe(strokes);
+    expect(env.calls.frames).toHaveLength(0);
+  });
+
+  it('refuses duplicate starts from repeated visible events', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    const scheduled = env.calls.frames.length;
+    env.setHidden(false);
+    env.setHidden(false);
+    expect(env.calls.frames.length).toBe(scheduled);
+    stop?.();
+  });
+
+  it('re-reads palette tokens on astro:after-swap', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.advance(60);
+    const before = env.calls.strokeStyles.at(-1);
+    env.calls.tokens['--border'] = '#2C2C26';
+    env.dispatch('astro:after-swap');
+    env.advance(120);
+    expect(env.calls.strokeStyles.at(-1)).not.toBe(before);
+    stop?.();
+  });
+
+  it('resizes without crashing on a tiny viewport', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    expect(() => env.setViewport(320, 480)).not.toThrow();
+    expect(env.canvas.width).toBe(320);
+    expect(env.canvas.height).toBe(480);
+    env.advance(60);
+    expect(env.calls.strokes).toBeGreaterThan(0);
+    stop?.();
   });
 });

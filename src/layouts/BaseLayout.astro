@@ -171,10 +171,20 @@ const zhHref = new URL(
     import { initAmbient } from '@/scripts/ambient';
 
     let stopAmbient: (() => void) | null = null;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function bindAmbient() {
-      if (!stopAmbient) stopAmbient = initAmbient();
+      if (!stopAmbient && !motion.matches) stopAmbient = initAmbient();
     }
+
+    motion.addEventListener('change', () => {
+      if (motion.matches) {
+        stopAmbient?.();
+        stopAmbient = null;
+      } else {
+        bindAmbient();
+      }
+    });
 
     bindAmbient();
     document.addEventListener('astro:page-load', bindAmbient);

@@ -321,4 +321,10 @@ describe('quiet editorial visual system', () => {
     expect(layout).toContain('astro:before-swap');
     expect((layout.match(/initAmbient\(/g) ?? []).length).toBeLessThanOrEqual(2);
   });
+
+  it('restores the ambient loop when reduced motion is disabled', () => {
+    const layout = read('src/layouts/BaseLayout.astro');
+    expect(layout).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')");
+    expect(layout).toContain("motion.addEventListener('change'");
+  });
 });

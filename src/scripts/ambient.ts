@@ -87,14 +87,18 @@ export function initAmbient(doc: Document = document): (() => void) | null {
   };
 
   const frame = (now: number) => {
-    frameId = requestAnimationFrame(frame);
-    if (stopped || doc.hidden || now - lastFrame < FRAME_MS) return;
-    lastFrame = now;
-    drawContours(ctx, canvas.width, canvas.height, now, palette);
+    frameId = 0;
+    if (stopped || doc.hidden || motion.matches) return;
+    if (now - lastFrame >= FRAME_MS) {
+      lastFrame = now;
+      drawContours(ctx, canvas.width, canvas.height, now, palette);
+    }
+    start();
   };
 
   const start = () => {
-    if (!stopped && !doc.hidden && !motion.matches) frameId = requestAnimationFrame(frame);
+    if (stopped || frameId || doc.hidden || motion.matches) return;
+    frameId = requestAnimationFrame(frame);
   };
 
   const onVisibilityChange = () => {
@@ -118,6 +122,8 @@ export function initAmbient(doc: Document = document): (() => void) | null {
     if (stopped) return;
     stopped = true;
     cancelAnimationFrame(frameId);
+    frameId = 0;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     resizeObserver?.disconnect();
     mutationObserver?.disconnect();
     doc.removeEventListener('visibilitychange', onVisibilityChange);
