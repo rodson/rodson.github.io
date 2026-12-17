@@ -33,10 +33,10 @@ const grouped = groupPostsByYear(
 >
   <section class="grid-12 pb-16 pt-4 sm:pt-8">
     <div class="rail-3">
-      <h1 class="overline"><span aria-hidden="true">03 / </span>{t('blog.title')}</h1>
+      <p class="mono-label"><span aria-hidden="true">03 / </span>{t('blog.title')}</p>
     </div>
     <div class="content-9">
-      <p class="display max-w-3xl">{t('blog.title')}</p>
+      <h1 class="display max-w-3xl">{t('blog.title')}</h1>
       <p class="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-secondary">{t('blog.subtitle')}</p>
     </div>
   </section>
@@ -46,7 +46,7 @@ const grouped = groupPostsByYear(
       <section class="section-rule" aria-labelledby={`year-${year}`}>
         <div class="grid-12">
           <div class="rail-3">
-            <h2 id={`year-${year}`} class="overline">{year}</h2>
+            <h2 id={`year-${year}`} class="mono-label">{year}</h2>
           </div>
           <div class="content-9">
             {posts.map(({ entry, isFallbackLocale }) => (

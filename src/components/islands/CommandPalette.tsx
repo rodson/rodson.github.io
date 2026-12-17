@@ -264,7 +264,7 @@ export default function CommandPalette({
               if (groupItems.length === 0) return null;
               return (
                 <div key={key} className="mb-2 last:mb-0">
-                  <p className="overline px-2.5 py-1.5">
+                  <p className="mono-label px-2.5 py-1.5">
                     {label}
                   </p>
                   {groupItems.map((entry) => {

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
+import { compile } from 'tailwindcss';
 import { ui } from '../src/i18n/ui';
 
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
@@ -14,6 +15,21 @@ function walk(dir: string): string[] {
     if (entry.isDirectory()) return entry.name === 'content' ? [] : walk(path);
     return /\.(astro|tsx|ts|css)$/.test(entry.name) ? [path] : [];
   });
+}
+
+async function compiledCss(candidates: string[] = []): Promise<string> {
+  const root = process.cwd();
+  const loadStylesheet = async (id: string, base: string) => {
+    const path = id.startsWith('.')
+      ? resolve(base, id)
+      : id === 'tailwindcss'
+        ? resolve(root, 'node_modules/tailwindcss/index.css')
+        : resolve(root, 'node_modules', id);
+    const file = path.endsWith('.css') ? path : `${path}.css`;
+    return { path: file, base: dirname(file), content: readFileSync(file, 'utf8') };
+  };
+  const compiler = await compile(read('src/styles/global.css'), { base: root, loadStylesheet });
+  return compiler.build(candidates);
 }
 
 function parseVars(source: string, selector: string): Record<string, string> {
@@ -62,7 +78,7 @@ describe('quiet editorial visual system', () => {
     const css = read('src/styles/global.css');
     for (const cls of [
       '.shell', '.grid-12', '.rail-3', '.content-9', '.prose-8', '.toc-3',
-      '.overline', '.display', '.editorial-row', '.editorial-row__arrow',
+      '.mono-label', '.display', '.editorial-row', '.editorial-row__arrow',
       '.link-underline', '.section-rule', '.tab-underline', '.signoff',
     ]) {
       expect(css).toContain(cls);
@@ -102,7 +118,7 @@ describe('quiet editorial visual system', () => {
 
   it('rebuilds home and row components in the editorial idiom', () => {
     const home = read('src/components/views/HomeView.astro');
-    for (const cls of ['display', 'overline', 'section-rule', 'rail-3', 'content-9']) {
+    for (const cls of ['display', 'mono-label', 'section-rule', 'rail-3', 'content-9']) {
       expect(hasClass(home, cls)).toBe(true);
     }
     expect(home).toContain("t('hero.overline')");
@@ -134,7 +150,7 @@ describe('quiet editorial visual system', () => {
     const projectsIndex = read('src/components/views/ProjectsIndexView.astro');
     const blogIndex = read('src/components/views/BlogIndexView.astro');
     for (const source of [projectsIndex, blogIndex]) {
-      expect(hasClass(source, 'overline')).toBe(true);
+      expect(hasClass(source, 'mono-label')).toBe(true);
       expect(hasClass(source, 'display')).toBe(true);
       expect(hasClass(source, 'section-rule')).toBe(true);
     }
@@ -231,5 +247,53 @@ describe('quiet editorial visual system', () => {
     }
     expect(offenders).toEqual([]);
     expect(Object.keys(ui.zh).sort()).toEqual(Object.keys(ui.en).sort());
+  });
+
+  it('keeps editorial labels clear of Tailwind utility collisions in compiled CSS', async () => {
+    const compiled = await compiledCss(['overline', 'mono-label']);
+    expect(compiled).toMatch(/\.mono-label\s*\{[^}]*text-transform:\s*uppercase/);
+    expect(compiled).not.toMatch(/\.mono-label\s*\{[^}]*text-decoration-line/);
+    for (const file of walk(resolve(process.cwd(), 'src'))) {
+      expect(readFileSync(file, 'utf8')).not.toMatch(
+        /(?:class|className)=["'][^"']*\boverline\b/
+      );
+    }
+  });
+
+  it('provides a metric-adjusted display font fallback to avoid hero CLS', () => {
+    const css = read('src/styles/global.css');
+    expect(css).toContain('Instrument Serif Fallback');
+    expect(css).toMatch(/@font-face\s*\{[^}]*size-adjust:\s*\d+(\.\d+)?%/);
+    expect(css).toMatch(/--font-display:[^;]*Instrument Serif Fallback/);
+  });
+
+  it('suppresses view-transition fades under reduced motion', async () => {
+    const compiled = await compiledCss();
+    const block = compiled.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(block).toContain('::view-transition-old(*)');
+    expect(block).toContain('::view-transition-new(*)');
+    expect(block).toMatch(/animation:\s*none\s*!important/);
+  });
+
+  it('gives every view exactly one display-styled h1', () => {
+    for (const file of [
+      'src/components/views/HomeView.astro',
+      'src/components/views/ProjectsIndexView.astro',
+      'src/components/views/BlogIndexView.astro',
+      'src/components/views/AboutView.astro',
+    ]) {
+      const source = read(file);
+      const headings = source.match(/<h1[^>]*>/g) ?? [];
+      expect(headings).toHaveLength(1);
+      expect(hasClass(headings[0] ?? '', 'display')).toBe(true);
+    }
+  });
+
+  it('retunes the print palette for dark mode', () => {
+    const css = read('src/styles/global.css');
+    const block = css.match(/@media print\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(block).toContain(':root.dark');
+    expect(block).toMatch(/--text:\s*#000000/);
+    expect(block).toMatch(/--bg:\s*#ffffff/);
   });
 });

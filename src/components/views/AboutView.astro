@@ -126,10 +126,10 @@ const personJsonLd = {
 >
   <section class="grid-12 pb-16 pt-4 sm:pt-8">
     <div class="rail-3">
-      <h1 class="overline"><span aria-hidden="true">04 / </span>{t('about.title')}</h1>
+      <p class="mono-label"><span aria-hidden="true">04 / </span>{t('about.title')}</p>
     </div>
     <div class="content-9">
-      <p class="display max-w-3xl">{t('about.title')}</p>
+      <h1 class="display max-w-3xl">{t('about.title')}</h1>
       <p class="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-secondary">{t('about.subtitle')}</p>
       <button type="button" data-print-resume class="link-underline no-print mt-7 font-mono text-xs text-ink-muted">
         {t('about.printResume')} ↗
@@ -139,7 +139,7 @@ const personJsonLd = {
 
   <section class="section-rule">
     <div class="grid-12">
-      <div class="rail-3"><p class="overline">01</p></div>
+      <div class="rail-3"><p class="mono-label">01</p></div>
       <div class="content-9 max-w-2xl space-y-5 text-[16px] leading-relaxed text-ink-secondary">
         {bioParagraphs.map((paragraph) => (
           <p>{paragraph}</p>
@@ -150,7 +150,7 @@ const personJsonLd = {
 
   <section class="section-rule" aria-labelledby="about-experience">
     <div class="grid-12">
-      <div class="rail-3"><h2 id="about-experience" class="overline">{t('about.experience')}</h2></div>
+      <div class="rail-3"><h2 id="about-experience" class="mono-label">{t('about.experience')}</h2></div>
       <ol class="content-9">
         {timeline.map((item) => (
           <li class="grid grid-cols-1 gap-2 border-b border-line py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
@@ -167,11 +167,11 @@ const personJsonLd = {
 
   <section class="section-rule" aria-labelledby="about-stack">
     <div class="grid-12">
-      <div class="rail-3"><h2 id="about-stack" class="overline">{t('about.stack')}</h2></div>
+      <div class="rail-3"><h2 id="about-stack" class="mono-label">{t('about.stack')}</h2></div>
       <div class="content-9 grid grid-cols-1 gap-8 sm:grid-cols-3">
         {stackGroups.map((group) => (
           <div class="border-t border-line pt-4">
-            <h3 class="overline">{group.label}</h3>
+            <h3 class="mono-label">{group.label}</h3>
             <ul class="mt-4 space-y-2">
               {group.items.map((tech) => (
                 <li class="font-mono text-[11px] text-ink-secondary">{tech}</li>
@@ -185,7 +185,7 @@ const personJsonLd = {
 
   <section class="section-rule" aria-labelledby="about-connect">
     <div class="grid-12">
-      <div class="rail-3"><h2 id="about-connect" class="overline">{t('about.connect')}</h2></div>
+      <div class="rail-3"><h2 id="about-connect" class="mono-label">{t('about.connect')}</h2></div>
       <ul class="content-9">
         {contacts.map((contact) => (
           <li class="flex items-center justify-between gap-4 border-b border-line py-3 text-sm">

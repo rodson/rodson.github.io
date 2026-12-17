@@ -87,14 +87,14 @@ const t = useTranslations(locale);
         >
           {prev ? (
             <a href={prev.href} class="group block border-b border-line pb-4 sm:border-b-0">
-              <span class="overline">← {t('blog.previous')}</span>
+              <span class="mono-label">← {t('blog.previous')}</span>
               <p class="mt-1.5 text-sm font-medium text-ink transition-colors group-hover:text-accent">{prev.title}</p>
             </a>
           ) : <div class="hidden sm:block" aria-hidden="true" />}
 
           {next && (
             <a href={next.href} class="group block border-b border-line pb-4 text-right sm:border-b-0">
-              <span class="overline">{t('blog.next')} →</span>
+              <span class="mono-label">{t('blog.next')} →</span>
               <p class="mt-1.5 text-sm font-medium text-ink transition-colors group-hover:text-accent">{next.title}</p>
             </a>
           )}

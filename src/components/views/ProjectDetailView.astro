@@ -62,12 +62,12 @@ const categoryKey = `projects.filter.${entry.data.category}` as const;
 
     <dl class="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-5 sm:grid-cols-2">
       <div>
-        <dt class="overline">{t('projects.role')}</dt>
+        <dt class="mono-label">{t('projects.role')}</dt>
         <dd class="mt-2 text-sm text-ink">{entry.data.role}</dd>
       </div>
 
       <div>
-        <dt class="overline">{t('projects.stack')}</dt>
+        <dt class="mono-label">{t('projects.stack')}</dt>
         <dd class="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-ink-secondary">
           {entry.data.stack.map((tech) => (
             <span>{tech}</span>
@@ -94,7 +94,7 @@ const categoryKey = `projects.filter.${entry.data.category}` as const;
 
   {entry.data.highlights.length > 0 && (
     <section aria-label={t('projects.highlights')} class="not-prose mb-8 border-t border-line pt-5">
-      <p class="overline">{t('projects.highlights')}</p>
+      <p class="mono-label">{t('projects.highlights')}</p>
       <ul class="mt-4 text-sm leading-relaxed text-ink-secondary">
         {entry.data.highlights.map((item) => (
           <li class="flex items-start gap-3 border-b border-line py-2.5">

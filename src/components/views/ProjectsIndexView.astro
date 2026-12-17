@@ -34,17 +34,17 @@ const items = localeProjects.map((project) => ({
 >
   <section class="grid-12 pb-16 pt-4 sm:pt-8">
     <div class="rail-3">
-      <h1 class="overline"><span aria-hidden="true">02 / </span>{t('projects.title')}</h1>
+      <p class="mono-label"><span aria-hidden="true">02 / </span>{t('projects.title')}</p>
     </div>
     <div class="content-9">
-      <p class="display max-w-3xl">{t('projects.title')}</p>
+      <h1 class="display max-w-3xl">{t('projects.title')}</h1>
       <p class="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-secondary">{t('projects.subtitle')}</p>
     </div>
   </section>
 
   <section class="section-rule" aria-label={t('projects.title')}>
     <div class="grid-12">
-      <div class="rail-3"><p class="overline">{SITE.name}</p></div>
+      <div class="rail-3"><p class="mono-label">{SITE.name}</p></div>
       <div class="content-9">
         <ProjectFilter
           client:load

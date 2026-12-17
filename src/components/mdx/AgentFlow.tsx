@@ -31,7 +31,7 @@ export default function AgentFlow({
   return (
     <div className="not-prose my-7 border border-line bg-surface">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <span className="overline">{title}</span>
+        <span className="mono-label">{title}</span>
         {current.latencyMs !== undefined && (
           <span className="font-mono text-[11px] text-ink-muted">{current.latencyMs}ms</span>
         )}
@@ -51,7 +51,7 @@ export default function AgentFlow({
                   active ? 'text-ink' : 'text-ink-secondary hover:text-ink'
                 }`}
               >
-                <span className="overline block">{step.phase}</span>
+                <span className="mono-label block">{step.phase}</span>
                 <span className="mt-1 block text-xs font-medium">{step.label}</span>
               </button>
               {idx < steps.length - 1 && (
@@ -64,13 +64,13 @@ export default function AgentFlow({
 
       <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
         <div className="p-4">
-          <p className="overline">{inputLabel}</p>
+          <p className="mono-label">{inputLabel}</p>
           <pre className="mt-3 overflow-x-auto whitespace-pre-wrap border border-line bg-bg p-3 font-mono text-xs leading-relaxed text-ink-secondary">
             {current.input}
           </pre>
         </div>
         <div className="p-4">
-          <p className="overline">{outputLabel}</p>
+          <p className="mono-label">{outputLabel}</p>
           <pre className="mt-3 overflow-x-auto whitespace-pre-wrap border border-line bg-bg p-3 font-mono text-xs leading-relaxed text-ink">
             {current.output}
           </pre>

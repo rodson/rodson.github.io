@@ -5,7 +5,7 @@
 @theme {
   --font-sans: "Geist Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-display: "Instrument Serif", "Iowan Old Style", "Songti SC", "Noto Serif CJK SC", serif;
+  --font-display: "Instrument Serif", "Instrument Serif Fallback", "Songti SC", "Noto Serif CJK SC", serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -14,6 +14,14 @@
   --color-ink-muted: var(--text-muted);
   --color-line: var(--border);
   --color-accent: var(--accent);
+}
+
+/* Metric-adjusted fallback: matches Instrument Serif's glyph widths (measured
+   73.5% of Iowan/Times at the same size) so a swap cannot change line wrapping. */
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Iowan Old Style"), local("Georgia"), local("Times New Roman"), local("DejaVu Serif");
+  size-adjust: 73.5%;
 }
 
 :root {
@@ -99,7 +107,7 @@
     .toc-3 { grid-column: 10 / span 3; }
   }
 
-  .overline {
+  .mono-label {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     font-weight: 400;
@@ -109,7 +117,7 @@
     color: var(--text-muted);
   }
 
-  :lang(zh) .overline {
+  :lang(zh) .mono-label {
     text-transform: none;
     letter-spacing: 0.07em;
     font-family: var(--font-sans);
@@ -366,9 +374,24 @@ html.dark .astro-code span {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 @media print {
+  :root,
+  :root.dark {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --text-secondary: #333333;
+    --text-muted: #555555;
+    --border: #cccccc;
+    --accent: #000000;
+    color-scheme: light;
+  }
   header,
   footer,
   .no-print {

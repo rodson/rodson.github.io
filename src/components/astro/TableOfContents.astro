@@ -21,7 +21,7 @@ const items = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 {items.length > 0 && (
   <aside aria-label={t('blog.onThisPage')} class="toc-3 no-print hidden xl:block">
     <div class="sticky top-12">
-      <p class="overline">{t('blog.onThisPage')}</p>
+      <p class="mono-label">{t('blog.onThisPage')}</p>
       <ul class="mt-4 border-l border-line text-xs">
         {items.map((h) => (
           <li class:list={[h.depth === 3 && 'pl-3']}>
