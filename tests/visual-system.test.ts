@@ -297,34 +297,28 @@ describe('quiet editorial visual system', () => {
     expect(block).toMatch(/--bg:\s*#ffffff/);
   });
 
-  it('pins the ambient background layer and its static grain', async () => {
+  it('uses a JS-free soft light pool instead of contour lines', async () => {
     const layout = read('src/layouts/BaseLayout.astro');
     expect(layout).toContain('id="ambient-bg"');
-    expect(layout).toContain('id="ambient-canvas"');
     expect(layout).toContain('transition:persist="ambient-bg"');
     expect(layout).toContain('aria-hidden="true"');
+    expect(layout).not.toContain('ambient-canvas');
+    expect(layout).not.toContain('initAmbient');
+    for (const file of walk(resolve(process.cwd(), 'src'))) {
+      const source = readFileSync(file, 'utf8');
+      expect(source).not.toContain('ambient-canvas');
+      expect(source).not.toContain('initAmbient');
+    }
     const css = await compiledCss();
     expect(css).toMatch(/\.ambient-bg\s*\{[^}]*position:\s*fixed/);
     expect(css).toMatch(/\.ambient-bg\s*\{[^}]*pointer-events:\s*none/);
+    expect(css).toMatch(/\.ambient-bg::before\s*\{[^}]*radial-gradient/);
+    expect(css).toMatch(/@keyframes ambient-drift/);
     expect(css).toMatch(/\.ambient-bg::after\s*\{[^}]*feTurbulence/);
     expect(css).toMatch(/@media print\s*\{[\s\S]*?\.ambient-bg\s*\{[^}]*display:\s*none/);
     expect(css).toMatch(/header,\s*main,\s*footer\s*\{[^}]*z-index:\s*1/);
     for (const opacity of css.match(/--ambient-grain:\s*([\d.]+)/g) ?? []) {
       expect(Number(opacity.split(':')[1].trim())).toBeLessThanOrEqual(0.04);
     }
-  });
-
-  it('wires one idempotent ambient init across ClientRouter navigations', () => {
-    const layout = read('src/layouts/BaseLayout.astro');
-    expect(layout).toContain("from '@/scripts/ambient'");
-    expect(layout).toContain('astro:page-load');
-    expect(layout).toContain('astro:before-swap');
-    expect((layout.match(/initAmbient\(/g) ?? []).length).toBeLessThanOrEqual(2);
-  });
-
-  it('restores the ambient loop when reduced motion is disabled', () => {
-    const layout = read('src/layouts/BaseLayout.astro');
-    expect(layout).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')");
-    expect(layout).toContain("motion.addEventListener('change'");
   });
 });

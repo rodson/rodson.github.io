@@ -122,9 +122,7 @@ const zhHref = new URL(
     <ClientRouter />
   </head>
   <body class="flex min-h-dvh flex-col">
-    <div id="ambient-bg" class="ambient-bg" aria-hidden="true" transition:persist="ambient-bg">
-      <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
-    </div>
+    <div id="ambient-bg" class="ambient-bg" aria-hidden="true" transition:persist="ambient-bg"></div>
 
     <a
       href="#main-content"
@@ -167,30 +165,4 @@ const zhHref = new URL(
     <slot name="overlays" />
   </body>
 
-  <script>
-    import { initAmbient } from '@/scripts/ambient';
-
-    let stopAmbient: (() => void) | null = null;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    function bindAmbient() {
-      if (!stopAmbient && !motion.matches) stopAmbient = initAmbient();
-    }
-
-    motion.addEventListener('change', () => {
-      if (motion.matches) {
-        stopAmbient?.();
-        stopAmbient = null;
-      } else {
-        bindAmbient();
-      }
-    });
-
-    bindAmbient();
-    document.addEventListener('astro:page-load', bindAmbient);
-    document.addEventListener('astro:before-swap', () => {
-      stopAmbient?.();
-      stopAmbient = null;
-    });
-  </script>
 </html>
