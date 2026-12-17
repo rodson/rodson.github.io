@@ -6,12 +6,6 @@ interface Props {
 
 const { type = 'note', title } = Astro.props;
 
-const styles = {
-  note: 'border-line bg-surface',
-  tip: 'border-accent/40 bg-accent/5',
-  warning: 'border-amber-500/40 bg-amber-500/5',
-};
-
 const defaultTitles = {
   note: 'Note',
   tip: 'Tip',
@@ -19,10 +13,8 @@ const defaultTitles = {
 };
 ---
 
-<div class={`my-6 rounded-lg border px-4 py-3.5 text-sm ${styles[type]}`}>
-  <p class="font-mono text-xs font-medium uppercase tracking-wider text-ink">
-    {title ?? defaultTitles[type]}
-  </p>
+<div class="my-6 border-l-2 pl-4 text-sm" style="border-left-color: var(--border)">
+  <p class="overline">{title ?? defaultTitles[type]}</p>
   <div class="mt-1.5 text-ink-secondary [&>p]:m-0">
     <slot />
   </div>

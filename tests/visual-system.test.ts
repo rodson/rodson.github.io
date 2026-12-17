@@ -132,4 +132,39 @@ describe('quiet editorial visual system', () => {
     }
     expect(blogIndex).toContain('groupPostsByYear');
   });
+
+  it('rebuilds prose pages on the editorial grid', () => {
+    const layout = read('src/layouts/ProseLayout.astro');
+    expect(hasClass(layout, 'grid-12')).toBe(true);
+    expect(hasClass(layout, 'prose-8')).toBe(true);
+    for (const marker of ['bindCodeCopyButtons', 'astro:page-load']) {
+      expect(layout).toContain(marker);
+    }
+    for (const banned of ['rounded-lg', 'xl:grid-cols-[', 'backdrop-blur']) {
+      expect(layout).not.toContain(banned);
+    }
+
+    const toc = read('src/components/astro/TableOfContents.astro');
+    expect(hasClass(toc, 'toc-3')).toBe(true);
+    for (const marker of ['aria-label', 'xl:block', 'sticky']) {
+      expect(toc).toContain(marker);
+    }
+
+    const callout = read('src/components/astro/Callout.astro');
+    for (const banned of ['bg-accent', 'bg-amber', 'rounded-lg']) {
+      expect(callout).not.toContain(banned);
+    }
+    expect(callout).toContain('--border');
+
+    for (const file of [
+      'src/components/views/ProjectDetailView.astro',
+      'src/components/views/BlogPostView.astro',
+    ]) {
+      const source = read(file);
+      for (const banned of ['rounded-full', 'rounded-xl', 'text-bg', 'bg-accent']) {
+        expect(source).not.toContain(banned);
+      }
+      expect(hasClass(source, 'display')).toBe(true);
+    }
+  });
 });

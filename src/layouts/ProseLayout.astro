@@ -60,24 +60,20 @@ const t = useTranslations(locale);
   alternateIsFallback={alternateIsFallback}
   jsonLd={jsonLd}
 >
-  <div class="mx-auto grid max-w-[960px] grid-cols-1 gap-12 xl:grid-cols-[minmax(0,720px)_192px]">
-    <article class="min-w-0">
-      <a
-        href={backHref}
-        class="no-print inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted transition-colors hover:text-ink"
-      >
-        <span>←</span>
-        <span>{backLabel}</span>
+  <div class="grid-12">
+    <article class="prose-8 min-w-0">
+      <a href={backHref} class="link-underline no-print font-mono text-xs text-ink-muted">
+        ← {backLabel}
       </a>
 
-      <header class="mt-6 border-b border-line pb-8">
+      <header class="mt-8 border-b border-line pb-8">
         <slot name="header" />
       </header>
 
       {notice && (
-        <div class="mt-6 rounded-lg border border-line bg-surface px-4 py-3 text-xs text-ink-secondary">
+        <p class="mt-6 border-l-2 border-line pl-4 text-xs leading-relaxed text-ink-muted">
           {notice}
-        </div>
+        </p>
       )}
 
       <div class="prose-editorial mt-8">
@@ -87,25 +83,19 @@ const t = useTranslations(locale);
       {(prev || next) && (
         <nav
           aria-label={t('blog.pagination')}
-          class="no-print mt-14 grid grid-cols-1 gap-4 border-t border-line pt-8 sm:grid-cols-2"
+          class="no-print mt-14 grid grid-cols-1 gap-6 border-t border-line pt-8 sm:grid-cols-2"
         >
           {prev ? (
-            <a
-              href={prev.href}
-              class="group rounded-lg border border-line bg-surface p-4 transition-colors hover:border-ink-muted/60"
-            >
-              <span class="font-mono text-[11px] text-ink-muted">← {t('blog.previous')}</span>
-              <p class="mt-1 text-sm font-medium text-ink group-hover:text-accent">{prev.title}</p>
+            <a href={prev.href} class="group block border-b border-line pb-4 sm:border-b-0">
+              <span class="overline">← {t('blog.previous')}</span>
+              <p class="mt-1.5 text-sm font-medium text-ink transition-colors group-hover:text-accent">{prev.title}</p>
             </a>
           ) : <div class="hidden sm:block" aria-hidden="true" />}
 
           {next && (
-            <a
-              href={next.href}
-              class="group rounded-lg border border-line bg-surface p-4 text-right transition-colors hover:border-ink-muted/60"
-            >
-              <span class="font-mono text-[11px] text-ink-muted">{t('blog.next')} →</span>
-              <p class="mt-1 text-sm font-medium text-ink group-hover:text-accent">{next.title}</p>
+            <a href={next.href} class="group block border-b border-line pb-4 text-right sm:border-b-0">
+              <span class="overline">{t('blog.next')} →</span>
+              <p class="mt-1.5 text-sm font-medium text-ink transition-colors group-hover:text-accent">{next.title}</p>
             </a>
           )}
         </nav>
@@ -131,7 +121,7 @@ const t = useTranslations(locale);
       btn.textContent = copyLabel;
       btn.setAttribute('aria-label', copyLabel);
       btn.className =
-        'no-print absolute right-2.5 top-2.5 rounded-md border border-line bg-surface/90 px-2 py-0.5 font-mono text-[11px] text-ink-muted backdrop-blur-xs transition-colors hover:border-ink-muted hover:text-ink';
+        'no-print absolute right-2.5 top-2.5 border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted transition-colors hover:text-ink';
 
       let timerId: number | null = null;
       btn.addEventListener('click', async () => {
