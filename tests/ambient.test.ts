@@ -1,0 +1,177 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { initAmbient } from '../src/scripts/ambient';
+
+type FrameCallback = (now: number) => void;
+
+function stubDom(options: { reduced?: boolean; dpr?: number; withContext?: boolean } = {}) {
+  const { reduced = false, dpr = 1, withContext = true } = options;
+  const calls = {
+    strokes: 0,
+    moves: 0,
+    lines: 0,
+    clears: 0,
+    cancelled: [] as number[],
+    frames: [] as FrameCallback[],
+    strokeStyles: [] as string[],
+    visibilityHandlers: [] as Array<() => void>,
+    observerCallback: null as null | (() => void),
+    tokens: { '--border': '#E2DED4', '--accent': '#A6482F', '--text': '#191917' } as Record<string, string>,
+  };
+
+  const ctx = {
+    clearRect: () => calls.clears++,
+    beginPath: vi.fn(),
+    moveTo: () => calls.moves++,
+    lineTo: () => calls.lines++,
+    stroke: () => calls.strokes++,
+    set strokeStyle(value: string) { calls.strokeStyles.push(value); },
+    get strokeStyle() { return calls.strokeStyles.at(-1) ?? ''; },
+    set lineWidth(_v: number) {},
+  };
+
+  const canvas = {
+    dataset: {} as Record<string, string | undefined>,
+    getContext: vi.fn(() => (withContext ? ctx : null)),
+    width: 0,
+    height: 0,
+  };
+
+  const doc = {
+    getElementById: vi.fn(() => canvas),
+    documentElement: {},
+    addEventListener: vi.fn((_type: string, handler: () => void) => calls.visibilityHandlers.push(handler)),
+    removeEventListener: vi.fn(),
+    hidden: false,
+  };
+
+  const motionListeners = new Set<() => void>();
+  const mq = {
+    matches: reduced,
+    addEventListener: vi.fn((_type: string, handler: () => void) => motionListeners.add(handler)),
+    removeEventListener: vi.fn((_type: string, handler: () => void) => motionListeners.delete(handler)),
+    setMatches(value: boolean) {
+      mq.matches = value;
+      motionListeners.forEach((handler) => handler());
+    },
+  };
+
+  const resizeObserver = { observe: vi.fn(), disconnect: vi.fn() };
+  const mutationObserver = { observe: vi.fn(), disconnect: vi.fn() };
+
+  vi.stubGlobal('window', {
+    matchMedia: () => mq,
+    innerWidth: 1200,
+    innerHeight: 800,
+    devicePixelRatio: dpr,
+  });
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('getComputedStyle', () => ({
+    getPropertyValue: (name: string) => calls.tokens[name] ?? '',
+  }));
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameCallback) => {
+    calls.frames.push(cb);
+    return calls.frames.length;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => calls.cancelled.push(id));
+  vi.stubGlobal('ResizeObserver', class { constructor(_cb: () => void) {} observe = resizeObserver.observe; disconnect = resizeObserver.disconnect; });
+  vi.stubGlobal('MutationObserver', class {
+    constructor(cb: () => void) { calls.observerCallback = cb; }
+    observe = mutationObserver.observe;
+    disconnect = mutationObserver.disconnect;
+  });
+
+  const advance = (now: number) => {
+    const frame = calls.frames.shift();
+    if (frame) frame(now);
+  };
+  const setHidden = (hidden: boolean) => {
+    doc.hidden = hidden;
+    calls.visibilityHandlers.forEach((handler) => handler());
+  };
+
+  return { calls, canvas, doc, mq, resizeObserver, mutationObserver, advance, setHidden };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('initAmbient', () => {
+  it('returns null and never draws under reduced motion', () => {
+    const env = stubDom({ reduced: true });
+    expect(initAmbient(env.doc as unknown as Document)).toBeNull();
+    expect(env.canvas.getContext).not.toHaveBeenCalled();
+    expect(env.calls.frames).toHaveLength(0);
+  });
+
+  it('draws contour lines with a 24fps time gate', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    expect(stop).toBeTypeOf('function');
+    env.advance(16);
+    expect(env.calls.strokes).toBe(0);
+    env.advance(60);
+    expect(env.calls.strokes).toBeGreaterThan(0);
+    expect(env.calls.moves).toBeGreaterThan(0);
+    expect(env.calls.lines).toBeGreaterThan(0);
+    expect(env.calls.clears).toBeGreaterThan(0);
+    stop?.();
+  });
+
+  it('caps device pixel ratio at 1.5', () => {
+    const env = stubDom({ dpr: 3 });
+    const stop = initAmbient(env.doc as unknown as Document);
+    expect(env.canvas.width).toBe(1800);
+    expect(env.canvas.height).toBe(1200);
+    stop?.();
+  });
+
+  it('pauses on visibilitychange and resumes when visible', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.setHidden(true);
+    expect(env.calls.cancelled.length).toBeGreaterThan(0);
+    const scheduled = env.calls.frames.length;
+    env.setHidden(false);
+    expect(env.calls.frames.length).toBeGreaterThan(scheduled);
+    stop?.();
+  });
+
+  it('stops cleanly and refuses a second loop on the same canvas', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    expect(initAmbient(env.doc as unknown as Document)).toBeNull();
+    expect(env.canvas.dataset.ambientBound).toBe('1');
+    stop?.();
+    expect(env.calls.cancelled.length).toBeGreaterThan(0);
+    expect(env.canvas.dataset.ambientBound).toBeUndefined();
+    expect(env.resizeObserver.disconnect).toHaveBeenCalled();
+    expect(env.mutationObserver.disconnect).toHaveBeenCalled();
+  });
+
+  it('re-reads palette tokens on a .dark class mutation', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.advance(60);
+    const before = env.calls.strokeStyles.at(-1);
+    env.calls.tokens['--border'] = '#2C2C26';
+    env.calls.observerCallback?.();
+    env.advance(120);
+    expect(env.calls.strokeStyles.at(-1)).not.toBe(before);
+    stop?.();
+  });
+
+  it('stops when reduced motion is enabled mid-session', () => {
+    const env = stubDom();
+    const stop = initAmbient(env.doc as unknown as Document);
+    env.mq.setMatches(true);
+    expect(env.calls.cancelled.length).toBeGreaterThan(0);
+    expect(env.canvas.dataset.ambientBound).toBeUndefined();
+    stop?.();
+  });
+
+  it('returns null without a 2D context', () => {
+    const env = stubDom({ withContext: false });
+    expect(initAmbient(env.doc as unknown as Document)).toBeNull();
+    expect(env.canvas.dataset.ambientBound).toBeUndefined();
+    expect(env.calls.frames).toHaveLength(0);
+  });
+});
