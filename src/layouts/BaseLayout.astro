@@ -166,4 +166,21 @@ const zhHref = new URL(
     />
     <slot name="overlays" />
   </body>
+
+  <script>
+    import { initAmbient } from '@/scripts/ambient';
+
+    let stopAmbient: (() => void) | null = null;
+
+    function bindAmbient() {
+      if (!stopAmbient) stopAmbient = initAmbient();
+    }
+
+    bindAmbient();
+    document.addEventListener('astro:page-load', bindAmbient);
+    document.addEventListener('astro:before-swap', () => {
+      stopAmbient?.();
+      stopAmbient = null;
+    });
+  </script>
 </html>

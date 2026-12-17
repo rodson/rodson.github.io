@@ -313,4 +313,12 @@ describe('quiet editorial visual system', () => {
       expect(Number(opacity.split(':')[1].trim())).toBeLessThanOrEqual(0.04);
     }
   });
+
+  it('wires one idempotent ambient init across ClientRouter navigations', () => {
+    const layout = read('src/layouts/BaseLayout.astro');
+    expect(layout).toContain("from '@/scripts/ambient'");
+    expect(layout).toContain('astro:page-load');
+    expect(layout).toContain('astro:before-swap');
+    expect((layout.match(/initAmbient\(/g) ?? []).length).toBeLessThanOrEqual(2);
+  });
 });
