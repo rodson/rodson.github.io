@@ -124,92 +124,84 @@ const personJsonLd = {
   ogImage={locale === 'zh' ? '/og/zh-home.png' : '/og/home.png'}
   jsonLd={personJsonLd}
 >
-  <header class="flex flex-col justify-between gap-4 border-b border-line pb-8 sm:flex-row sm:items-end">
-    <div>
-      <h1 class="text-3xl font-semibold tracking-tight text-ink">
-        {t('about.title')}
-      </h1>
-      <p class="mt-3 max-w-xl text-base leading-relaxed text-ink-secondary">
-        {t('about.subtitle')}
-      </p>
+  <section class="grid-12 pb-16 pt-4 sm:pt-8">
+    <div class="rail-3">
+      <h1 class="overline"><span aria-hidden="true">04 / </span>{t('about.title')}</h1>
     </div>
-
-    <button
-      type="button"
-      data-print-resume
-      class="no-print inline-flex shrink-0 items-center justify-center rounded-lg border border-line bg-surface px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-ink-muted"
-    >
-      {t('about.printResume')}
-    </button>
-  </header>
-
-  <section class="mt-8 space-y-4 text-[15px] leading-relaxed text-ink-secondary">
-    {bioParagraphs.map((paragraph) => (
-      <p>{paragraph}</p>
-    ))}
+    <div class="content-9">
+      <p class="display max-w-3xl">{t('about.title')}</p>
+      <p class="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-secondary">{t('about.subtitle')}</p>
+      <button type="button" data-print-resume class="link-underline no-print mt-7 font-mono text-xs text-ink-muted">
+        {t('about.printResume')} ↗
+      </button>
+    </div>
   </section>
 
-  <section class="mt-12 border-t border-line pt-10" aria-labelledby="about-experience">
-    <h2 id="about-experience" class="text-lg font-semibold tracking-tight text-ink">
-      {t('about.experience')}
-    </h2>
+  <section class="section-rule">
+    <div class="grid-12">
+      <div class="rail-3"><p class="overline">01</p></div>
+      <div class="content-9 max-w-2xl space-y-5 text-[16px] leading-relaxed text-ink-secondary">
+        {bioParagraphs.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </div>
+  </section>
 
-    <ol class="mt-6 space-y-6">
-      {timeline.map((item) => (
-        <li class="grid grid-cols-1 gap-1.5 sm:grid-cols-[140px_1fr] sm:gap-6">
-          <span class="font-mono text-xs text-ink-muted sm:pt-1">{item.period}</span>
-          <div>
-            <h3 class="text-sm font-medium text-ink">{item.role}</h3>
-            <p class="mt-1.5 text-sm leading-relaxed text-ink-secondary">{item.summary}</p>
+  <section class="section-rule" aria-labelledby="about-experience">
+    <div class="grid-12">
+      <div class="rail-3"><h2 id="about-experience" class="overline">{t('about.experience')}</h2></div>
+      <ol class="content-9">
+        {timeline.map((item) => (
+          <li class="grid grid-cols-1 gap-2 border-b border-line py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
+            <span class="font-mono text-xs text-ink-muted sm:pt-1">{item.period}</span>
+            <div>
+              <h3 class="text-[15px] font-medium text-ink">{item.role}</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-ink-secondary">{item.summary}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section-rule" aria-labelledby="about-stack">
+    <div class="grid-12">
+      <div class="rail-3"><h2 id="about-stack" class="overline">{t('about.stack')}</h2></div>
+      <div class="content-9 grid grid-cols-1 gap-8 sm:grid-cols-3">
+        {stackGroups.map((group) => (
+          <div class="border-t border-line pt-4">
+            <h3 class="overline">{group.label}</h3>
+            <ul class="mt-4 space-y-2">
+              {group.items.map((tech) => (
+                <li class="font-mono text-[11px] text-ink-secondary">{tech}</li>
+              ))}
+            </ul>
           </div>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section class="mt-12 border-t border-line pt-10" aria-labelledby="about-stack">
-    <h2 id="about-stack" class="text-lg font-semibold tracking-tight text-ink">
-      {t('about.stack')}
-    </h2>
-
-    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {stackGroups.map((group) => (
-        <div class="rounded-xl border border-line bg-surface p-4">
-          <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
-            {group.label}
-          </h3>
-          <ul class="mt-3 flex flex-wrap gap-1.5">
-            {group.items.map((tech) => (
-              <li class="rounded bg-bg px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
-                {tech}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   </section>
 
-  <section class="mt-12 border-t border-line pt-10" aria-labelledby="about-connect">
-    <h2 id="about-connect" class="text-lg font-semibold tracking-tight text-ink">
-      {t('about.connect')}
-    </h2>
-
-    <ul class="mt-4 divide-y divide-line/70">
-      {contacts.map((contact) => (
-        <li class="flex items-center justify-between py-3 text-sm">
-          <span class="font-mono text-xs text-ink-muted">{contact.label}</span>
-          <a
-            href={contact.href}
-            target={contact.external ? '_blank' : undefined}
-            rel={contact.external ? 'noopener noreferrer' : undefined}
-            class="text-ink transition-colors hover:text-accent"
-          >
-            {contact.value}
-          </a>
-        </li>
-      ))}
-    </ul>
+  <section class="section-rule" aria-labelledby="about-connect">
+    <div class="grid-12">
+      <div class="rail-3"><h2 id="about-connect" class="overline">{t('about.connect')}</h2></div>
+      <ul class="content-9">
+        {contacts.map((contact) => (
+          <li class="flex items-center justify-between gap-4 border-b border-line py-3 text-sm">
+            <span class="font-mono text-xs text-ink-muted">{contact.label}</span>
+            <a
+              href={contact.href}
+              target={contact.external ? '_blank' : undefined}
+              rel={contact.external ? 'noopener noreferrer' : undefined}
+              class="link-underline"
+            >
+              {contact.value}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   </section>
 </BaseLayout>
 

@@ -167,4 +167,17 @@ describe('quiet editorial visual system', () => {
       expect(hasClass(source, 'display')).toBe(true);
     }
   });
+
+  it('restyles about as editorial definition lists', () => {
+    const about = read('src/components/views/AboutView.astro');
+    for (const cls of ['grid-12', 'rail-3', 'section-rule', 'display']) {
+      expect(hasClass(about, cls)).toBe(true);
+    }
+    for (const marker of ['bioParagraphs', 'timeline', 'stackGroups']) {
+      expect(about).toContain(marker);
+    }
+    for (const banned of ['rounded-xl', 'rounded-lg', 'text-accent']) {
+      expect(about).not.toContain(banned);
+    }
+  });
 });
