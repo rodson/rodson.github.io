@@ -122,6 +122,10 @@ const zhHref = new URL(
     <ClientRouter />
   </head>
   <body class="flex min-h-dvh flex-col">
+    <div id="ambient-bg" class="ambient-bg" aria-hidden="true" transition:persist="ambient-bg">
+      <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
+    </div>
+
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:text-ink"

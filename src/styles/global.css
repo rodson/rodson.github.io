@@ -32,6 +32,7 @@
   --text-muted: #6E6B63;
   --border: #E2DED4;
   --accent: #A6482F;
+  --ambient-grain: 0.025;
   color-scheme: light;
 }
 
@@ -43,7 +44,41 @@
   --text-muted: #8B887E;
   --border: #2C2C26;
   --accent: #D98A6A;
+  --ambient-grain: 0.04;
   color-scheme: dark;
+}
+
+/* Ambient paper layer: static grain + a canvas flow field, always behind the type. */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: transparent;
+}
+
+.ambient-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ambient-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--ambient-grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+header,
+main,
+footer {
+  position: relative;
+  z-index: 1;
 }
 
 @layer base {
@@ -378,6 +413,9 @@ html.dark .astro-code span {
   ::view-transition-new(*) {
     animation: none !important;
   }
+  .ambient-canvas {
+    display: none;
+  }
 }
 
 @media print {
@@ -395,6 +433,9 @@ html.dark .astro-code span {
   header,
   footer,
   .no-print {
+    display: none !important;
+  }
+  .ambient-bg {
     display: none !important;
   }
   body {

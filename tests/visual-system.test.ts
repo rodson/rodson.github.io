@@ -296,4 +296,21 @@ describe('quiet editorial visual system', () => {
     expect(block).toMatch(/--text:\s*#000000/);
     expect(block).toMatch(/--bg:\s*#ffffff/);
   });
+
+  it('pins the ambient background layer and its static grain', async () => {
+    const layout = read('src/layouts/BaseLayout.astro');
+    expect(layout).toContain('id="ambient-bg"');
+    expect(layout).toContain('id="ambient-canvas"');
+    expect(layout).toContain('transition:persist="ambient-bg"');
+    expect(layout).toContain('aria-hidden="true"');
+    const css = await compiledCss();
+    expect(css).toMatch(/\.ambient-bg\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/\.ambient-bg\s*\{[^}]*pointer-events:\s*none/);
+    expect(css).toMatch(/\.ambient-bg::after\s*\{[^}]*feTurbulence/);
+    expect(css).toMatch(/@media print\s*\{[\s\S]*?\.ambient-bg\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/header,\s*main,\s*footer\s*\{[^}]*z-index:\s*1/);
+    for (const opacity of css.match(/--ambient-grain:\s*([\d.]+)/g) ?? []) {
+      expect(Number(opacity.split(':')[1].trim())).toBeLessThanOrEqual(0.04);
+    }
+  });
 });
