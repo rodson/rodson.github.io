@@ -180,4 +180,25 @@ describe('quiet editorial visual system', () => {
       expect(about).not.toContain(banned);
     }
   });
+
+  it('brings islands and MDX components into the editorial palette', () => {
+    const palette = read('src/components/islands/CommandPalette.tsx');
+    for (const marker of [
+      'role="dialog"', 'aria-modal', 'data-open-command-palette', "e.key === 'Escape'", 'ArrowDown',
+    ]) {
+      expect(palette).toContain(marker);
+    }
+    for (const banned of ['backdrop-blur', 'rounded-xl']) {
+      expect(palette).not.toContain(banned);
+    }
+
+    const codeTabs = read('src/components/mdx/CodeTabs.tsx');
+    const agentFlow = read('src/components/mdx/AgentFlow.tsx');
+    for (const source of [codeTabs, agentFlow]) {
+      for (const banned of ['border-accent', 'bg-accent', 'rounded-xl']) {
+        expect(source).not.toContain(banned);
+      }
+    }
+    expect(codeTabs).toContain('role="tab"');
+  });
 });

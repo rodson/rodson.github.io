@@ -211,12 +211,12 @@ export default function CommandPalette({
       role="dialog"
       aria-modal="true"
       aria-label={labels.placeholder}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[14vh] backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[14vh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface shadow-2xl">
+      <div className="w-full max-w-lg overflow-hidden rounded-[4px] border border-line bg-surface">
         <div className="flex items-center gap-2.5 border-b border-line px-3.5 py-3">
           <Search className="h-4 w-4 shrink-0 text-ink-muted" />
           <input
@@ -264,7 +264,7 @@ export default function CommandPalette({
               if (groupItems.length === 0) return null;
               return (
                 <div key={key} className="mb-2 last:mb-0">
-                  <p className="px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  <p className="overline px-2.5 py-1.5">
                     {label}
                   </p>
                   {groupItems.map((entry) => {
@@ -276,8 +276,8 @@ export default function CommandPalette({
                         type="button"
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={entry.onSelect}
-                        className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors ${
-                          active ? 'bg-bg text-ink' : 'text-ink-secondary hover:bg-bg/60'
+                        className={`flex w-full items-center justify-between gap-3 border-l-2 px-2.5 py-2 text-left transition-colors ${
+                          active ? 'border-accent bg-bg text-ink' : 'border-transparent text-ink-secondary hover:bg-bg/60'
                         }`}
                       >
                         <div className="min-w-0">

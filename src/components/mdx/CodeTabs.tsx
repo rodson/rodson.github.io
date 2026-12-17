@@ -16,8 +16,8 @@ export default function CodeTabs({ tabs }: Props) {
   if (!current) return null;
 
   return (
-    <div className="not-prose my-6 overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex border-b border-line bg-bg/60 px-2 pt-1.5" role="tablist">
+    <div className="not-prose my-6 overflow-hidden rounded-[4px] border border-line bg-surface">
+      <div className="flex gap-6 border-b border-line px-4 pt-3" role="tablist">
         {tabs.map((tab, idx) => (
           <button
             key={tab.label}
@@ -25,11 +25,7 @@ export default function CodeTabs({ tabs }: Props) {
             role="tab"
             aria-selected={idx === active}
             onClick={() => setActive(idx)}
-            className={`border-b-2 px-3 py-1.5 font-mono text-xs transition-colors ${
-              idx === active
-                ? 'border-accent text-ink'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
+            className="tab-underline"
           >
             {tab.label}
           </button>
