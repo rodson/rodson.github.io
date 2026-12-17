@@ -321,4 +321,11 @@ describe('quiet editorial visual system', () => {
       expect(Number(opacity.split(':')[1].trim())).toBeLessThanOrEqual(0.04);
     }
   });
+  it('disables the light-pool animation under reduced motion and tunes dark mode', async () => {
+    const css = await compiledCss();
+    const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(reduced).toMatch(/\.ambient-bg::before\s*\{[^}]*animation:\s*none/);
+    expect(css).toMatch(/:root\.dark\s+\.ambient-bg::before/);
+    expect(css).toMatch(/::view-transition-old\(\*\)/);
+  });
 });
